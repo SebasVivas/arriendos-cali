@@ -105,7 +105,15 @@
   .dir { font-size: 13px; color: var(--tinta); }
   .minimapa { position: relative; display: block; height: 140px; border-radius: 10px; overflow: hidden; background: #e8e6e1;
     border: 1px solid var(--linea); }
+  .minimapa .mm-enlace { position: absolute; inset: 0; display: block; }
   .minimapa .capa { position: absolute; width: 768px; height: 512px; display: grid; grid-template-columns: repeat(3, 256px); }
+  .mm-zoom { position: absolute; right: 8px; top: 8px; display: flex; gap: 6px; z-index: 2; }
+  .mm-zoom button { width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--linea-control); background: rgba(255,255,255,.96);
+    color: var(--tinta); font: inherit; font-size: 22px; font-weight: 600; line-height: 1; cursor: pointer; display: grid; place-items: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+  .mm-zoom button:hover { border-color: var(--acento); color: var(--acento); }
+  .mm-zoom button:disabled { opacity: .4; cursor: default; }
+  @media (pointer: coarse) { .mm-zoom button { width: 44px; height: 44px; } }
   .minimapa .capa img { width: 256px; height: 256px; display: block; }
   .minimapa .pin { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
     background: var(--acento); border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(31,102,80,.22), 0 2px 6px rgba(0,0,0,.3); }
@@ -818,24 +826,53 @@ function textoVacio() {
 
 /* ================= Tarjetas ================= */
 const Z = 15;
-function minimapa(a) {
-  if (!a.lat || !a.lon) {
-    const q = encodeURIComponent([a.direccion || a.barrio, "Cali"].filter(Boolean).join(", "));
-    return `<a class="sinubic" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">El portal no publica la ubicación · Buscar ${esc(a.direccion ? "la dirección" : (a.barrio || "en Cali"))} en Google Maps</a>`;
-  }
-  const n = 2 ** Z, rad = a.lat * Math.PI / 180;
+const ZMIN = 12, ZMAX = 18;
+function capaMinimapa(a, z) {
+  const n = 2 ** z, rad = a.lat * Math.PI / 180;
   const x = (a.lon + 180) / 360 * n, y = (1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 * n;
   const tx = Math.floor(x), ty = Math.floor(y);
   const fila0 = (y - ty) < 0.5 ? ty - 1 : ty;
   const offX = (x - (tx - 1)) * 256, offY = (y - fila0) * 256;
   let celdas = "";
   for (let j = 0; j < 2; j++) for (let i = -1; i <= 1; i++)
-    celdas += `<img loading="lazy" alt="" referrerpolicy="strict-origin-when-cross-origin" src="https://tile.openstreetmap.org/${Z}/${tx + i}/${fila0 + j}.png">`;
-  const gm = `https://www.google.com/maps/search/?api=1&query=${a.lat},${a.lon}`;
-  return `<a class="minimapa" href="${gm}" target="_blank" rel="noopener" title="Abrir en Google Maps (ubicación según el portal)">
-    <span class="capa" style="left:calc(50% - ${offX.toFixed(1)}px);top:calc(50% - ${offY.toFixed(1)}px)">${celdas}</span>
-    <span class="pin${a.ubic_aprox ? " aprox" : ""}"></span>${a.ubic_aprox ? `<span class="aviso-aprox">Zona aproximada del barrio</span>` : ""}<span class="ir">Ver en Google Maps</span><span class="creditos">© OpenStreetMap</span></a>`;
+    celdas += `<img loading="lazy" alt="" referrerpolicy="strict-origin-when-cross-origin" src="https://tile.openstreetmap.org/${z}/${tx + i}/${fila0 + j}.png">`;
+  return `<span class="capa" style="left:calc(50% - ${offX.toFixed(1)}px);top:calc(50% - ${offY.toFixed(1)}px)">${celdas}</span>`;
 }
+// El circulo de "zona aproximada" representa el barrio: crece y se encoge con el zoom
+const estiloPin = (a, z) => {
+  if (!a.ubic_aprox) return "";
+  const d = Math.round(Math.max(16, Math.min(240, 70 * 2 ** (z - Z))));
+  return ` style="width:${d}px;height:${d}px;margin:-${d / 2}px 0 0 -${d / 2}px"`;
+};
+const botonesZoom = z => `<div class="mm-zoom">
+    <button type="button" data-dz="-1" aria-label="Alejar el mapa"${z <= ZMIN ? " disabled" : ""}>&minus;</button>
+    <button type="button" data-dz="1" aria-label="Acercar el mapa"${z >= ZMAX ? " disabled" : ""}>+</button></div>`;
+function minimapa(a, z = Z) {
+  if (!a.lat || !a.lon) {
+    const q = encodeURIComponent([a.direccion || a.barrio, "Cali"].filter(Boolean).join(", "));
+    return `<a class="sinubic" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">El portal no publica la ubicación · Buscar ${esc(a.direccion ? "la dirección" : (a.barrio || "en Cali"))} en Google Maps</a>`;
+  }
+  const gm = `https://www.google.com/maps/search/?api=1&query=${a.lat},${a.lon}`;
+  return `<div class="minimapa" data-id="${a._rank}" data-z="${z}">
+    <a class="mm-enlace" href="${gm}" target="_blank" rel="noopener" title="Abrir en Google Maps (ubicación según el portal)">
+      ${capaMinimapa(a, z)}
+      <span class="pin${a.ubic_aprox ? " aprox" : ""}"${estiloPin(a, z)}></span>${a.ubic_aprox ? `<span class="aviso-aprox">Zona aproximada del barrio</span>` : ""}<span class="ir">Ver en Google Maps</span><span class="creditos">© OpenStreetMap</span></a>
+    ${botonesZoom(z)}
+  </div>`;
+}
+// Acercar o alejar el mapita sin redibujar la tarjeta (el foco se queda en el boton)
+document.addEventListener("click", e => {
+  const b = e.target.closest(".mm-zoom button"); if (!b) return;
+  const mm = b.closest(".minimapa"), a = porRank.get(+mm.dataset.id); if (!a) return;
+  const z = Math.max(ZMIN, Math.min(ZMAX, +mm.dataset.z + +b.dataset.dz));
+  if (z === +mm.dataset.z) return;
+  mm.dataset.z = z;
+  mm.querySelector(".capa").outerHTML = capaMinimapa(a, z);
+  if (a.ubic_aprox) mm.querySelector(".pin").outerHTML = `<span class="pin aprox"${estiloPin(a, z)}></span>`;
+  mm.querySelector('[data-dz="-1"]').disabled = z <= ZMIN;
+  mm.querySelector('[data-dz="1"]').disabled = z >= ZMAX;
+  if (b.disabled) mm.querySelector(`[data-dz="${-b.dataset.dz}"]`).focus();
+});
 function textoAdmin(a) {
   if (a.admin_incluida) return "Administración incluida";
   if (a.administracion) return `+ ${pesos(a.administracion)} admin. = <b>${pesos(a.total_mes)}</b> al mes` +
