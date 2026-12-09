@@ -162,6 +162,20 @@
   .chip.dislike { background: #f7e6e1; color: #a4461f; }
   .chip.potente { background: #17794a; color: #fff; }
   .etq.potente { background: #17794a; color: #fff; }
+  .etq.pend { background: #f3c96b; color: #3d2a05; }
+  .etq.nodisp { background: #3a3f45; color: #fff; }
+  .estado-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .b-estado { font: inherit; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 38px; padding: 4px 8px; border-radius: 10px; cursor: pointer; background: var(--papel); border: 1px solid #d9d4c9;
+    color: var(--suave); line-height: 1.2; text-align: center; transition: background .15s, color .15s, border-color .15s; }
+  .b-estado svg { width: 16px; height: 16px; flex: none; }
+  .b-estado.pend.on { background: #fdf1dc; border-color: #b7791f; color: #6e470b; }
+  .b-estado.nodisp.on { background: #3a3f45; border-color: #3a3f45; color: #fff; }
+  .quien-estado { margin: 0; font-size: 12px; color: var(--suave); }
+  .chip.pend { background: #fdf1dc; color: #6e470b; }
+  .chip.nodisp { background: #e6e7e9; color: #3a3f45; }
+  .tarjeta.nodisp .galeria img, .sw.nodisp img { filter: grayscale(1); opacity: .8; }
+  .pestanas button.pendientes:not([aria-selected=true]) { border-color: #e2c48a; }
   .tarjeta.saliendo { opacity: 0; transform: scale(.97); transition: opacity .22s, transform .22s; }
   .mas { display: block; margin: 0 auto 40px; font: inherit; font-size: 15px; font-weight: 600; padding: 10px 22px; border-radius: 10px;
     border: 1px solid var(--linea); background: var(--papel); cursor: pointer; }
@@ -338,6 +352,10 @@
   <p>Cada persona marca me gusta o no me gusta. <b>Potentes</b>: les gusta a los dos. <b>Por conversar</b>: uno sí y el otro no.
     <b>Descartados</b>: no les gusta a ninguno de los dos; salen de todas las demás listas. Los votos se guardan en línea y se ven en
     los dos teléfonos; si no hay conexión, quedan en el teléfono y se envían al volver.</p>
+  <p>Además de votar, cualquiera de los dos puede marcar un inmueble como <b>Pendiente respuesta</b> (ya escribieron o llamaron y esperan
+    que les contesten) o <b>Ya no disponible</b> (se arrendó o lo retiraron). La marca es compartida: la ven los dos, con quién la puso.
+    Lo pendiente sigue en sus listas y además aparece en <b>Pendientes</b>; lo no disponible sale de todas las listas y queda solo en
+    <b>No disponibles</b>, donde se puede desmarcar si fue un error.</p>
   <h3>Avisos por fuente</h3>
   <table id="tabla-fuentes"><thead><tr><th>Fuente</th><th>Leídos</th><th>Dentro del filtro</th></tr></thead><tbody></tbody></table>
   <h3>Lo que no está</h3>
@@ -376,6 +394,8 @@ const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const NOM = { sebastian: "Sebastián", daniela: "Daniela" };
 const ICO = {
+  reloj: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>`,
+  fuera: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/></svg>`,
   no: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
   si: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.4-4.5-9.5-9.1C1 8.5 3.1 4.6 6.9 4.6c2.1 0 3.6 1.1 5.1 3 1.5-1.9 3-3 5.1-3 3.8 0 5.9 3.9 4.4 7.3C19.4 16.5 12 21 12 21z"/></svg>`,
 };
@@ -414,36 +434,60 @@ if (!NOM[yo]) yo = null;
 const otra = () => yo === "daniela" ? "sebastian" : "daniela";
 const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 let filas = new Map(leer("arriendos.filas", []));       // "persona|inmueble" -> fila
-let pendientes = leer("arriendos.pendientes", []);      // operaciones por enviar
+let estadosMap = new Map(leer("arriendos.estados", [])); // inmueble -> {estado, persona}, compartido entre los dos
+let pendientes = leer("arriendos.pendientes", []);      // operaciones por enviar (votos y estados)
 let ultimaSync = null, errorSync = null;
 
 function guardarLocal() {
   localStorage.setItem("arriendos.filas", JSON.stringify([...filas]));
+  localStorage.setItem("arriendos.estados", JSON.stringify([...estadosMap]));
   localStorage.setItem("arriendos.pendientes", JSON.stringify(pendientes));
 }
 function aplicar() {
-  avisos.forEach(a => { a._v = {}; a._vk = {}; a._vt = {}; });
+  avisos.forEach(a => { a._v = {}; a._vk = {}; a._vt = {}; a._e = null; a._ep = null; a._ek = null; a._et = ""; });
   for (const f of filas.values()) {
     const a = porClave.get(f.inmueble); if (!a || !NOM[f.persona]) continue;
     const t = f.actualizado || "";
     if (!a._v[f.persona] || t > a._vt[f.persona]) { a._v[f.persona] = f.voto; a._vk[f.persona] = f.inmueble; a._vt[f.persona] = t; }
   }
+  for (const f of estadosMap.values()) {
+    const a = porClave.get(f.inmueble); if (!a) continue;
+    const t = f.actualizado || "";
+    if (!a._e || t > a._et) { a._e = f.estado; a._ep = f.persona; a._ek = f.inmueble; a._et = t; }
+  }
 }
-const firma = () => [...filas.values()].map(f => f.persona + "|" + f.inmueble + "|" + f.voto).sort().join(",");
+const firma = () => [...filas.values()].map(f => f.persona + "|" + f.inmueble + "|" + f.voto)
+  .concat([...estadosMap.values()].map(e => "E|" + e.inmueble + "|" + e.estado + "|" + e.persona)).sort().join(",");
 
 function votar(a, voto) {
   if (!yo) return;
   const k = a._vk[yo] || a.claves[0];
   const ahora = new Date().toISOString();
   for (const c of a.claves) {          // un solo voto por inmueble aunque tenga varias claves
-    if (c !== k && filas.has(`${yo}|${c}`)) { filas.delete(`${yo}|${c}`); pendientes.push({ inmueble: c, persona: yo, voto: null, actualizado: ahora }); }
+    if (c !== k && filas.has(`${yo}|${c}`)) { filas.delete(`${yo}|${c}`); pendientes.push({ tabla: "votos", inmueble: c, persona: yo, voto: null, actualizado: ahora }); }
   }
   if (voto) filas.set(`${yo}|${k}`, { inmueble: k, persona: yo, voto, actualizado: ahora });
   else filas.delete(`${yo}|${k}`);
-  pendientes.push({ inmueble: k, persona: yo, voto: voto || null, actualizado: ahora });
+  pendientes.push({ tabla: "votos", inmueble: k, persona: yo, voto: voto || null, actualizado: ahora });
   aplicar(); guardarLocal(); enviar();
   if (voto === "like" && a._v[otra()] === "like") toast(`Coinciden: a ${NOM[otra()]} también le gustó. Quedó en Potentes.`);
   actualizarConteos();
+}
+
+// Pendiente respuesta / Ya no disponible: una sola marca por inmueble, compartida
+function marcarEstado(a, estado) {
+  if (!yo) return;
+  const k = a._ek || a.claves[0], ahora = new Date().toISOString();
+  for (const c of a.claves) {
+    if (c !== k && estadosMap.has(c)) { estadosMap.delete(c); pendientes.push({ tabla: "estados", inmueble: c, estado: null, persona: yo, actualizado: ahora }); }
+  }
+  if (estado) estadosMap.set(k, { inmueble: k, estado, persona: yo, actualizado: ahora }); else estadosMap.delete(k);
+  pendientes.push({ tabla: "estados", inmueble: k, estado: estado || null, persona: yo, actualizado: ahora });
+  aplicar(); guardarLocal(); enviar();
+  actualizarConteos();
+  toast(estado === "pendiente" ? "Marcado como pendiente de respuesta. También aparece en la pestaña Pendientes."
+    : estado === "no_disponible" ? "Marcado como ya no disponible: sale de las listas y queda en No disponibles."
+    : "Se quitó la marca.");
 }
 
 async function sb(ruta, op = {}) {
@@ -459,43 +503,59 @@ async function enviar() {
   if (!SB || enviando || !pendientes.length) return;
   enviando = true;
   try {
-    const ult = new Map(); pendientes.forEach(op => ult.set(`${op.persona}|${op.inmueble}`, op));
+    const ult = new Map();
+    pendientes.forEach(op => ult.set(op.tabla === "estados" ? `e|${op.inmueble}` : `v|${op.persona}|${op.inmueble}`, op));
     pendientes = [...ult.values()]; guardarLocal();
     while (pendientes.length) {
       const op = pendientes[0];
-      if (op.voto) await sb("votos?on_conflict=inmueble,persona", { method: "POST",
+      if (op.tabla === "estados") {
+        if (op.estado) await sb("estados?on_conflict=inmueble", { method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+          body: JSON.stringify([{ inmueble: op.inmueble, estado: op.estado, persona: op.persona, actualizado: op.actualizado }]) });
+        else await sb(`estados?inmueble=eq.${encodeURIComponent(op.inmueble)}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+      }
+      else if (op.voto) await sb("votos?on_conflict=inmueble,persona", { method: "POST",
         headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
         body: JSON.stringify([{ inmueble: op.inmueble, persona: op.persona, voto: op.voto, actualizado: op.actualizado }]) });
       else await sb(`votos?inmueble=eq.${encodeURIComponent(op.inmueble)}&persona=eq.${op.persona}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
       pendientes.shift(); guardarLocal();
     }
     errorSync = null; ultimaSync = new Date();
-  } catch (e) { errorSync = e; console.warn("Votos sin enviar:", e); }
+  } catch (e) { errorSync = e; console.warn("Cambios sin enviar:", e); }
   finally { enviando = false; estadoSync(); }
 }
 async function traer() {
   if (!SB) { estadoSync(); return; }
   try {
-    const todas = [];
-    for (let desde = 0; ; desde += 1000) {
-      const lote = await sb(`votos?select=inmueble,persona,voto,actualizado&order=inmueble&limit=1000&offset=${desde}`);
-      todas.push(...lote); if (lote.length < 1000) break;
-    }
+    const todo = async consulta => {
+      const filasT = [];
+      for (let desde = 0; ; desde += 1000) {
+        const lote = await sb(`${consulta}&order=inmueble&limit=1000&offset=${desde}`);
+        filasT.push(...lote); if (lote.length < 1000) break;
+      }
+      return filasT;
+    };
+    const [votosT, estadosT] = await Promise.all([
+      todo("votos?select=inmueble,persona,voto,actualizado"), todo("estados?select=inmueble,estado,persona,actualizado")]);
     const antes = firma();
-    filas = new Map(todas.map(f => [`${f.persona}|${f.inmueble}`, f]));
-    for (const op of pendientes) { const k = `${op.persona}|${op.inmueble}`; if (op.voto) filas.set(k, op); else filas.delete(k); }
+    filas = new Map(votosT.map(f => [`${f.persona}|${f.inmueble}`, f]));
+    estadosMap = new Map(estadosT.map(f => [f.inmueble, f]));
+    for (const op of pendientes) {
+      if (op.tabla === "estados") { if (op.estado) estadosMap.set(op.inmueble, op); else estadosMap.delete(op.inmueble); continue; }
+      const k = `${op.persona}|${op.inmueble}`; if (op.voto) filas.set(k, op); else filas.delete(k);
+    }
     aplicar(); guardarLocal();
     errorSync = null; ultimaSync = new Date();
     if (firma() !== antes) refrescarVotos();
     if (pendientes.length) enviar();
-  } catch (e) { errorSync = e; console.warn("No se pudieron traer los votos:", e); }
+  } catch (e) { errorSync = e; console.warn("No se pudieron traer los votos y marcas:", e); }
   estadoSync();
 }
 function estadoSync() {
   const el = $("#sync");
   el.classList.toggle("error", !!errorSync || !SB);
   if (!SB) el.textContent = "Votos solo en este dispositivo";
-  else if (errorSync) el.textContent = pendientes.length ? `Sin conexión: ${pendientes.length} voto(s) por enviar` : "Sin conexión con los votos";
+  else if (errorSync) el.textContent = pendientes.length ? `Sin conexión: ${pendientes.length} cambio(s) por enviar` : "Sin conexión con los votos";
   else if (pendientes.length) el.textContent = "Guardando…";
   else el.textContent = ultimaSync ? "Votos al día" : "Conectando…";
 }
@@ -537,8 +597,9 @@ $("#tabla-fuentes tbody").innerHTML = Object.entries(DATOS.meta.por_fuente)
 $("#notas").innerHTML = NOTAS.length ? "<ul>" + NOTAS.map(n => `<li>${esc(n)}</li>`).join("") + "</ul>" : "<p>Sin observaciones.</p>";
 
 const PESTANAS = [
-  ["revisar", "Por revisar"], ["potentes", "Potentes"], ["mios", "Mis me gusta"], ["conversar", "Por conversar"],
-  ["nomios", "Mis no me gusta"], ["descartados", "Descartados"], ["todos", "Todos"],
+  ["revisar", "Por revisar"], ["potentes", "Potentes"], ["pendientes", "Pendientes"], ["mios", "Mis me gusta"],
+  ["conversar", "Por conversar"], ["nomios", "Mis no me gusta"], ["descartados", "Descartados"],
+  ["nodisp", "No disponibles"], ["todos", "Todos"],
 ];
 let pestana = localStorage.getItem("arriendos.pestana") || "revisar";
 if (!PESTANAS.some(p => p[0] === pestana)) pestana = "revisar";
@@ -553,7 +614,10 @@ $("#pestanas").addEventListener("click", e => {
 
 function enPestana(a, t) {
   const v = a._v[yo], o = a._v[otra()];
+  if (t === "nodisp") return a._e === "no_disponible";
+  if (a._e === "no_disponible") return false;          // lo que ya no está disponible sale de todas las demás
   switch (t) {
+    case "pendientes": return a._e === "pendiente";
     case "revisar": return !v;
     case "potentes": return v === "like" && o === "like";
     case "mios": return v === "like";
@@ -592,12 +656,14 @@ function pasaFiltros() {
 let base = [], lista = [];
 function actualizarConteos() {
   for (const [id] of PESTANAS) { const el = $(`[data-c="${id}"]`); if (el) el.textContent = base.filter(a => enPestana(a, id)).length; }
-  $("#c-potentes").textContent = avisos.filter(a => a._v.sebastian === "like" && a._v.daniela === "like").length;
+  $("#c-potentes").textContent = avisos.filter(a => esPotente(a) && a._e !== "no_disponible").length;
 }
 function textoVacio() {
   const t = {
     revisar: "Ya votaste todo lo que cumple estos filtros. Revisa Potentes o Por conversar.",
     potentes: `Todavía no hay coincidencias. Aparecen aquí cuando a ti y a ${NOM[otra()]} les gusta el mismo inmueble.`,
+    pendientes: "Nada pendiente de respuesta. Marca «Pendiente respuesta» cuando escriban o llamen por un inmueble y esperen que les contesten.",
+    nodisp: "Nada marcado como no disponible. Cuando un inmueble ya se arrendó, márquenlo «Ya no disponible» y sale de todas las listas.",
     mios: "Aún no has marcado ningún me gusta.",
     conversar: "No hay desacuerdos por ahora.",
     nomios: "No has descartado nada (o lo que descartaste también lo descartó la otra persona: está en Descartados).",
@@ -648,13 +714,36 @@ function chipOtra(a) {
   const txt = o === "like" ? `A ${NOM[otra()]} le gusta` : o === "dislike" ? `A ${NOM[otra()]} no le gusta` : `${NOM[otra()]} no ha votado`;
   return `<span class="chip ${o || ""}">${txt}</span>${esPotente(a) ? `<span class="chip potente">Potente</span>` : ""}`;
 }
+function etiquetasDe(a) {
+  const tipo = cap((a.tipo || "inmueble").toLowerCase());
+  return `<span class="etq fresca" style="background:${colorFresco(a.dias, a.dias_cota)}">${hace(a.dias, a.dias_cota)}</span><span class="etq">${esc(tipo)}</span>` +
+    (esPotente(a) ? `<span class="etq potente">Potente</span>` : "") +
+    (a._e === "pendiente" ? `<span class="etq pend">Pendiente respuesta</span>` : a._e === "no_disponible" ? `<span class="etq nodisp">Ya no disponible</span>` : "");
+}
+const textoEstado = e => e === "pendiente" ? "Pendiente respuesta" : "Ya no disponible";
+function quienEstado(a, conEstado) {
+  if (!a._e) return "";
+  const d = a._et ? Math.max(0, Math.floor((Date.now() - new Date(a._et)) / 864e5)) : null;
+  const quien = a._ep === yo ? "lo marcaste tú" : `lo marcó ${NOM[a._ep] || "alguien"}`;
+  const t = `${quien}${d !== null ? " " + hace(d).toLowerCase() : ""}`;
+  return conEstado ? `${textoEstado(a._e)} · ${t}` : cap(t);
+}
+function zonaEstado(a) {
+  const e = a._e;
+  return `<div class="estado-btns">
+      <button type="button" class="b-estado pend ${e === "pendiente" ? "on" : ""}" data-estado="pendiente" aria-pressed="${e === "pendiente"}">${ICO.reloj}Pendiente respuesta</button>
+      <button type="button" class="b-estado nodisp ${e === "no_disponible" ? "on" : ""}" data-estado="no_disponible" aria-pressed="${e === "no_disponible"}">${ICO.fuera}Ya no disponible</button>
+    </div>
+    ${e ? `<p class="quien-estado">${esc(quienEstado(a))}</p>` : ""}`;
+}
 function zonaVoto(a) {
   const v = a._v[yo];
   return `<div class="votar">
       <button type="button" class="b-voto no ${v === "dislike" ? "on" : ""}" data-voto="dislike" aria-pressed="${v === "dislike"}">${ICO.no}No me gusta</button>
       <button type="button" class="b-voto si ${v === "like" ? "on" : ""}" data-voto="like" aria-pressed="${v === "like"}">${ICO.si}Me gusta</button>
     </div>
-    <div class="otro-voto">${chipOtra(a)}</div>`;
+    <div class="otro-voto">${chipOtra(a)}</div>
+    ${zonaEstado(a)}`;
 }
 function enlacesDe(a) {
   const tambien = (a.tambien_en || []).map(t => `<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.nombre)}</a>`).join(", ");
@@ -673,11 +762,11 @@ function tarjeta(a) {
   const tipo = cap((a.tipo || "inmueble").toLowerCase());
   const lugar = lugarDe(a);
   const r = Math.round(60 * a.recencia), j = Math.round(40 * a.ajuste);
-  return `<article class="tarjeta" data-id="${a._rank}">
+  return `<article class="tarjeta${a._e === "no_disponible" ? " nodisp" : ""}" data-id="${a._rank}">
     <div class="galeria" data-i="0" tabindex="0" aria-label="Fotos del aviso ${a._rank}">
       ${fotos.length ? `<img src="${esc(fotos[0])}" alt="${esc(tipo)} en ${esc(lugar)}" loading="lazy" referrerpolicy="no-referrer">` : ""}
       <div class="sinfoto" ${fotos.length ? "hidden" : ""}>Sin fotos disponibles.<br>Míralas en el aviso original.</div>
-      <div class="etiquetas"><span class="etq fresca" style="background:${colorFresco(a.dias, a.dias_cota)}">${hace(a.dias, a.dias_cota)}</span><span class="etq">${esc(tipo)}</span>${esPotente(a) ? `<span class="etq potente">Potente</span>` : ""}</div>
+      <div class="etiquetas">${etiquetasDe(a)}</div>
       <span class="puesto" title="Posición por puntaje">#${a._rank}</span>
       ${fotos.length > 1 ? `<button type="button" class="flecha izq" aria-label="Foto anterior">&#8249;</button><button type="button" class="flecha der" aria-label="Foto siguiente">&#8250;</button>` : ""}
       ${fotos.length ? `<span class="contador">1 / ${fotos.length}</span>` : ""}
@@ -754,22 +843,24 @@ function tarjetaVotada(card, a) {
     card.classList.add("saliendo");
     setTimeout(() => card.remove(), reducido ? 0 : 230);
     $("#conteo").textContent = $("#conteo").textContent.replace(/: \d+ inmuebles?/, `: ${lista.length} inmueble${lista.length === 1 ? "" : "s"}`);
-  } else {
-    card.querySelector(".zona-voto").innerHTML = zonaVoto(a);
-    const et = card.querySelector(".etiquetas .potente");
-    if (esPotente(a) && !et) card.querySelector(".etiquetas").insertAdjacentHTML("beforeend", `<span class="etq potente">Potente</span>`);
-    if (!esPotente(a) && et) et.remove();
-  }
+  } else refrescarTarjeta(card, a);
+}
+function refrescarTarjeta(card, a) {
+  card.querySelector(".zona-voto").innerHTML = zonaVoto(a);
+  card.querySelector(".etiquetas").innerHTML = etiquetasDe(a);
+  card.classList.toggle("nodisp", a._e === "no_disponible");
 }
 function refrescarVotos() {
   actualizarConteos();
   if (vistaActual === "tarjetas") {
-    $$("#rejilla .tarjeta").forEach(card => {
-      const a = porRank.get(+card.dataset.id);
-      card.querySelector(".zona-voto").innerHTML = zonaVoto(a);
-    });
+    $$("#rejilla .tarjeta").forEach(card => refrescarTarjeta(card, porRank.get(+card.dataset.id)));
   } else if (vistaActual === "mazo") {
-    const a = mazo[mi]; if (a) $("#detalle .otro-voto").innerHTML = chipOtra(a);
+    const a = mazo[mi];
+    if (a) {
+      $("#detalle .otro-voto").innerHTML = chipOtra(a);
+      $("#detalle .zona-estado").innerHTML = zonaEstado(a);
+      const top = $("#pila .sw.arriba .etiquetas"); if (top) top.innerHTML = etiquetasDe(a);
+    }
   } else if (vistaActual === "mapa") { base = pasaFiltros(); lista = base.filter(a => enPestana(a, pestana)); pintarMapa(); }
 }
 
@@ -788,6 +879,14 @@ $("#rejilla").addEventListener("click", e => {
     if (!yo) { $("#quien").hidden = false; return; }
     const voto = bv.dataset.voto;
     votar(a, a._v[yo] === voto ? null : voto);
+    tarjetaVotada(card, a);
+    return;
+  }
+  const be = e.target.closest(".b-estado");
+  if (be) {
+    const card = be.closest(".tarjeta"), a = porRank.get(+card.dataset.id);
+    if (!yo) { $("#quien").hidden = false; return; }
+    marcarEstado(a, a._e === be.dataset.estado ? null : be.dataset.estado);
     tarjetaVotada(card, a);
     return;
   }
@@ -830,11 +929,11 @@ function cartaSw(a, atras) {
   const tipo = cap((a.tipo || "inmueble").toLowerCase());
   const linea = [`${a.habitaciones} hab.`, a.banos ? `${a.banos} baño${a.banos > 1 ? "s" : ""}` : null,
     a.area_m2 ? `${Math.round(a.area_m2)} m²` : null, a.estrato ? `Estrato ${a.estrato}` : null].filter(Boolean).join(" · ");
-  return `<div class="sw ${atras ? "atras" : "arriba"}" data-id="${a._rank}" data-i="0" ${atras ? 'aria-hidden="true"' : ""}>
+  return `<div class="sw ${atras ? "atras" : "arriba"}${a._e === "no_disponible" ? " nodisp" : ""}" data-id="${a._rank}" data-i="0" ${atras ? 'aria-hidden="true"' : ""}>
     ${fotos.length ? `<img src="${esc(fotos[0])}" alt="${esc(tipo)} en ${esc(lugarDe(a))}" referrerpolicy="no-referrer" draggable="false">`
       : `<div class="sinfoto">Sin fotos disponibles.<br>Míralas en el aviso original.</div>`}
     ${fotos.length > 1 ? `<div class="barras">${fotos.map((_, i) => `<i class="${i === 0 ? "on" : ""}"></i>`).join("")}</div>` : ""}
-    <div class="etiquetas"><span class="etq fresca" style="background:${colorFresco(a.dias, a.dias_cota)}">${hace(a.dias, a.dias_cota)}</span><span class="etq">${esc(tipo)}</span>${esPotente(a) ? `<span class="etq potente">Potente</span>` : ""}</div>
+    <div class="etiquetas">${etiquetasDe(a)}</div>
     <div class="sello si">Me gusta</div><div class="sello no">No</div>
     <div class="sw-resumen">
       <div class="sw-precio">${pesos(a.canon)} <small>al mes</small></div>
@@ -847,6 +946,7 @@ function detalleSw(a) {
   return `<div class="admin">${textoAdmin(a)}</div>
     <div class="datos">${chipsDatos(a)}</div>
     <div class="otro-voto">${chipOtra(a)}</div>
+    <div class="zona-estado">${zonaEstado(a)}</div>
     <p class="lugar">${esc(lugarDe(a))}${a.direccion ? `<br><span class="dir">${esc(a.direccion)}</span>` : ""}</p>
     ${minimapa(a)}
     ${a.titulo ? `<p class="titulo">${esc(a.titulo)}</p>` : ""}
@@ -860,7 +960,7 @@ function pintarMazo() {
   $("#d-atras").disabled = !hist.length;
   $("#d-no").disabled = $("#d-si").disabled = !a;
   if (!a) {
-    const pot = avisos.filter(esPotente).length;
+    const pot = avisos.filter(a => esPotente(a) && a._e !== "no_disponible").length;
     $("#pila").innerHTML = `<div class="fin-mazo"><div><b>No quedan inmuebles aquí</b>${mazo.length ? "Revisaste todos los de esta lista con estos filtros." : textoVacio()}<br><br>Potentes hasta ahora: ${pot}</div></div>`;
     $("#detalle").hidden = true; $("#d-pos").textContent = "";
     return;
@@ -932,6 +1032,14 @@ function deshacer() {
 $("#d-si").onclick = () => decidir("like");
 $("#d-no").onclick = () => decidir("dislike");
 $("#d-atras").onclick = deshacer;
+$("#detalle").addEventListener("click", e => {
+  const be = e.target.closest(".b-estado"); if (!be) return;
+  const a = mazo[mi]; if (!a || volando) return;
+  if (!yo) { $("#quien").hidden = false; return; }
+  marcarEstado(a, a._e === be.dataset.estado ? null : be.dataset.estado);
+  if (!enPestana(a, pestana)) mazo.splice(mi, 1);     // p. ej. ya no disponible: pasa al siguiente
+  pintarMazo();
+});
 
 document.addEventListener("keydown", e => {
   if ($("#caja").classList.contains("abierta")) {
@@ -959,12 +1067,13 @@ function pintarMapa() {
   const raiz = getComputedStyle(document.documentElement);
   const puntos = lista.filter(a => a.lat && a.lon);
   puntos.forEach(a => {
-    const color = esPotente(a) ? "#0f5132" : raiz.getPropertyValue(colorFresco(a.dias, a.dias_cota).slice(4, -1)).trim();
+    const color = a._e === "no_disponible" ? "#5d646c" : esPotente(a) ? "#0f5132" : raiz.getPropertyValue(colorFresco(a.dias, a.dias_cota).slice(4, -1)).trim();
     L.circleMarker([a.lat, a.lon], { radius: esPotente(a) ? 11 : 8, weight: 2, color: "#fff", fillColor: color, fillOpacity: .95 })
       .bindPopup(`<div class="popup">${a.fotos[0] ? `<img src="${esc(a.fotos[0])}" referrerpolicy="no-referrer" alt="">` : ""}
         <b>${pesos(a.canon)}</b> · ${a.habitaciones} hab.${a.area_m2 ? " · " + Math.round(a.area_m2) + " m²" : ""}<br>
         ${esc(a.barrio || "")} · ${hace(a.dias, a.dias_cota)}${a.ubic_aprox ? " · ubicación aproximada" : ""}<br>
         ${a.direccion ? esc(a.direccion) + "<br>" : ""}${(a.telefonos || []).length ? "Tel. " + esc(a.telefonos.join(" · ")) + "<br>" : ""}
+        ${a._e ? `<span class="chip ${a._e === "pendiente" ? "pend" : "nodisp"}">${esc(quienEstado(a, true))}</span><br>` : ""}
         ${yo ? chipOtra(a) + "<br>" : ""}<a href="${esc(a.url)}" target="_blank" rel="noopener">Ver en ${esc(a.portal_nombre)}</a></div>`)
       .addTo(capa);
   });
