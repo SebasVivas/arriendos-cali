@@ -87,6 +87,8 @@ def normalizar(texto):
 
 
 # Celulares (3xx xxx xxxx), fijos de Cali (602 xxx xxxx) y numeros largos con separadores
+EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2190-\u21FF\u2300-\u23FF\u2460-\u24FF\u25A0-\u27BF\u2900-\u297F"
+                   "\u2B00-\u2BFF\u3030\u303D\u3297\u3299\uFE0E\uFE0F\u200D\u20E3]")
 TELEFONO = re.compile(r"(?<!\d)(?:\+?57[\s.-]*)?(?:3\d{2}|60\d)[\s.-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2}(?!\d)")
 
 def formato_tel(t):
@@ -131,6 +133,10 @@ def limpiar(aviso, fuente_archivo):
     fotos = [f for f in (a.get("fotos") or []) if isinstance(f, str) and f.startswith("http")]
     a["fotos"] = list(dict.fromkeys(fotos))[:8]
     a["barrio"] = nombre_propio(a.get("barrio"))
+    # Los portales traen emojis en titulos y descripciones; la pagina no los muestra
+    for campo in ("titulo", "descripcion"):
+        if a.get(campo):
+            a[campo] = re.sub(r"[ \t]{2,}", " ", EMOJI.sub("", a[campo])).strip()
     desc = (a.get("descripcion") or "").strip()
     a["descripcion"] = desc[:400]
     # Telefono: el del portal; si no hay, los que el anunciante escribio en la descripcion

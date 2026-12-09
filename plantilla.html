@@ -5,24 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Arriendos en Cali · 2+ habitaciones · $1,2 a $2 millones</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f6650'/%3E%3Cpath d='M7 16.5L16 9l9 7.5V25h-6v-5h-6v5H7z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
   :root {
     --fondo: #f5f3ee; --papel: #ffffff; --tinta: #1d2125; --suave: #5d646c; --linea: #e3dfd6;
     --acento: #1f6650; --acento-claro: #e3efe9;
-    --f0: #17794a; --f1: #4d8f3a; --f2: #b7791f; --f3: #8a8f96; --f4: #b5b9bf;
+    --f0: #17794a; --f1: #468235; --f2: #9f691b; --f3: #70757d; --f4: #6e757f;   /* texto blanco >= 4,6:1 */
+    --linea-control: #8c8577;
     --radio: 14px;
   }
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
+  :root { --barra: 120px; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--barra) + 12px); }
   body { margin: 0; background: var(--fondo); color: var(--tinta);
-    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
   a { color: var(--acento); }
   .envoltura { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+  :focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-  header.cab { padding: 36px 0 20px; }
+  header.cab { padding-top: 32px; padding-bottom: 18px; }
   .cab h1 { margin: 0 0 6px; font-size: clamp(26px, 3.4vw, 38px); letter-spacing: -0.02em; line-height: 1.15; }
   .cab p.sub { margin: 0; color: var(--suave); font-size: 16px; max-width: 760px; }
+  .cab p.corte { margin: 4px 0 0; color: var(--suave); font-size: 14px; }
+  .cab .persona { margin-top: 14px; }
   .cifras { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
   .cifra { background: var(--papel); border: 1px solid var(--linea); border-radius: 12px; padding: 10px 16px; min-width: 130px; }
   .cifra b { display: block; font-size: 22px; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
@@ -33,25 +40,29 @@
   .barra .envoltura { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding-top: 12px; padding-bottom: 12px; }
   .campo { display: flex; flex-direction: column; gap: 3px; }
   .campo label { font-size: 12px; color: var(--suave); font-weight: 600; letter-spacing: .02em; }
-  select, input[type=search] { font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid var(--linea);
-    border-radius: 9px; background: var(--papel); color: var(--tinta); min-height: 36px; }
-  input[type=search] { width: 190px; }
-  input[type=range] { width: 160px; accent-color: var(--acento); }
+  select, input[type=search] { font: inherit; font-size: 16px; padding: 9px 12px; border: 1px solid var(--linea-control);
+    border-radius: 8px; background: var(--papel); color: var(--tinta); min-height: 44px; }
+  input[type=search] { width: 200px; }
+  input[type=range] { width: 170px; height: 32px; accent-color: var(--acento); }
   .rango-valor { font-size: 13px; font-variant-numeric: tabular-nums; }
-  .chk { display: flex; align-items: center; gap: 6px; font-size: 14px; margin-top: 16px; }
-  .vistas { margin-left: auto; display: flex; border: 1px solid var(--linea); border-radius: 10px; overflow: hidden; margin-top: 16px; }
-  .vistas button { font: inherit; font-size: 14px; border: 0; background: var(--papel); padding: 7px 14px; cursor: pointer; color: var(--tinta); }
-  .vistas button[aria-pressed=true] { background: var(--acento); color: #fff; }
-  .conteo { font-size: 14px; color: var(--suave); padding: 14px 0 4px; }
+  .chk { display: flex; align-items: center; gap: 8px; font-size: 15px; min-height: 44px; }
+  .chk input { width: 20px; height: 20px; accent-color: var(--acento); }
+  .vistas { display: flex; }
+  .linea-conteo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; padding: 14px 0 4px; }
+  .conteo { font-size: 14px; color: var(--suave); }
 
   .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; padding: 10px 0 40px; }
   .tarjeta { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); overflow: hidden;
     display: flex; flex-direction: column; transition: box-shadow .2s ease, transform .2s ease; }
   .tarjeta:hover { box-shadow: 0 10px 28px rgba(29,33,37,.10); transform: translateY(-2px); }
   .galeria { position: relative; aspect-ratio: 4 / 3; background: #e9e6df; overflow: hidden; cursor: zoom-in; }
+  .galeria:has(> .sinfoto:not([hidden])) { aspect-ratio: auto; height: 104px; cursor: default; }
+  .galeria:has(> .sinfoto:not([hidden])) .sinfoto { padding: 40px 16px 8px; }
+  .ampliar { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background: none; cursor: zoom-in; }
+  .ampliar:focus-visible { outline-offset: -4px; box-shadow: inset 0 0 0 7px #fff; }
   .galeria img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .sinfoto { position: absolute; inset: 0; display: grid; place-items: center; color: var(--suave); font-size: 14px; text-align: center; padding: 20px; }
-  .flecha { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%;
+  .flecha { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%;
     border: 0; background: rgba(255,255,255,.92); color: var(--tinta); font-size: 18px; line-height: 1; cursor: pointer;
     display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.15); opacity: 0; transition: opacity .15s; }
   .galeria:hover .flecha, .flecha:focus-visible { opacity: 1; }
@@ -62,29 +73,34 @@
   .etiquetas { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
   .etq { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 20px; background: rgba(255,255,255,.95); color: var(--tinta); }
   .etq.fresca { color: #fff; }
+  .etq.fresca.sinfecha { background: rgba(255,255,255,.95) !important; color: var(--suave); box-shadow: inset 0 0 0 1.5px var(--suave); }
   .puesto { position: absolute; right: 10px; top: 10px; background: var(--tinta); color: #fff; font-size: 12px; font-weight: 700;
     padding: 3px 9px; border-radius: 20px; font-variant-numeric: tabular-nums; }
 
   .cuerpo { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
   .precio { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; line-height: 1.1; }
-  .precio small { font-size: 13px; font-weight: 500; color: var(--suave); }
-  .admin { font-size: 13px; color: var(--suave); font-variant-numeric: tabular-nums; }
+  .precio small { font-size: 13px; font-weight: 400; color: var(--suave); }
+  .admin { font-size: 14px; color: var(--suave); font-variant-numeric: tabular-nums; margin-top: -4px; }
   .admin .alerta { color: #a4461f; font-weight: 600; }
   .datos { display: flex; flex-wrap: wrap; gap: 6px; }
-  .dato { font-size: 13px; background: #f1efe9; border-radius: 8px; padding: 3px 9px; font-variant-numeric: tabular-nums; }
-  .titulo { font-size: 14px; font-weight: 600; margin: 0; line-height: 1.35; }
-  .lugar { font-size: 14px; color: var(--suave); margin: 0; }
-  .desc { font-size: 13px; color: var(--suave); margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .pie { margin-top: auto; padding-top: 8px; display: flex; flex-direction: column; gap: 8px; }
-  .puntaje { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--suave); }
+  .dato { font-size: 14px; background: #f1efe9; border-radius: 8px; padding: 3px 9px; font-variant-numeric: tabular-nums; }
+  .titulo { font-size: 15px; font-weight: 600; margin: 0; line-height: 1.35; }
+  .lugar { font-size: 15px; color: var(--suave); margin: 0; }
+  .desc { font-size: 14px; color: var(--suave); margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .desc.abierta { -webkit-line-clamp: unset; display: block; }
+  .leer { align-self: flex-start; font: inherit; font-size: 14px; font-weight: 600; color: var(--acento); background: none; border: 0;
+    padding: 6px 0; min-height: 32px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .cuerpo > .zona-voto, .cuerpo > .titulo, .cuerpo > .minimapa, .cuerpo > .sinubic { margin-top: 8px; }
+  .pie { margin-top: auto; padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .puntaje { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--suave); }
   .medidor { flex: 1; height: 6px; background: #ece9e2; border-radius: 6px; overflow: hidden; display: flex; }
-  .medidor i { display: block; height: 100%; }
-  .medidor i.r { background: var(--acento); } .medidor i.a { background: #8fbfae; }
+  .medidor i { display: block; height: 100%; background: var(--acento); }
+  .contacto { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
   .enlaces { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .boton { display: inline-block; text-decoration: none; background: var(--acento); color: #fff; font-size: 14px; font-weight: 600;
-    padding: 8px 14px; border-radius: 9px; }
-  .boton:hover { background: #18523f; }
-  .tambien { font-size: 13px; color: var(--suave); }
+  .boton { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; background: var(--papel); color: var(--acento);
+    border: 1.5px solid var(--acento); font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 8px; }
+  .boton:hover { background: var(--acento-claro); }
+  .tambien { font-size: 14px; color: var(--suave); }
   .fecha { font-size: 12px; color: var(--suave); }
   .dir { font-size: 13px; color: var(--tinta); }
   .minimapa { position: relative; display: block; height: 140px; border-radius: 10px; overflow: hidden; background: #e8e6e1;
@@ -101,15 +117,24 @@
   .minimapa .aviso-aprox { position: absolute; left: 8px; top: 8px; background: rgba(255,255,255,.95); font-size: 12px; padding: 2px 8px; border-radius: 20px; color: var(--tinta); }
   .sinubic { display: block; font-size: 13px; padding: 10px 12px; border: 1px dashed var(--linea); border-radius: 10px; color: var(--suave); text-decoration: none; }
   .sinubic:hover { color: var(--acento); border-color: var(--acento); }
-  .tels { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .tels a { text-decoration: none; }
+  .tels { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; }
+  .tels .tel { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
+  .tels a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+  .tels a.wa { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
-  #mapa { height: calc(100vh - 150px); min-height: 480px; border-radius: var(--radio); border: 1px solid var(--linea); margin: 10px 0 40px; }
+  #mapa { height: calc(100svh - 170px); min-height: 420px; border-radius: var(--radio); border: 1px solid var(--linea); margin: 10px 0 40px; }
   .popup img { width: 220px; height: 150px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 6px; }
-  .popup b { font-size: 15px; }
+  .popup b { font-size: 16px; }
+  .popup a { display: inline-block; padding: 4px 0; }
+  .leyenda-mapa { display: grid; gap: 3px; background: rgba(255,255,255,.95); padding: 8px 10px; border-radius: 8px; font-size: 12px; color: var(--tinta);
+    box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+  .leyenda-mapa i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .leyenda-mapa i.hueco { box-shadow: inset 0 0 0 2px #5d646c; background: #fff; }
+  .leyenda-mapa i.grande { width: 16px; height: 16px; background: #0f5132; vertical-align: -3px; }
+  .leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
   .vacio { padding: 60px 0; text-align: center; color: var(--suave); }
 
-  .metodo { border-top: 1px solid var(--linea); padding: 28px 0 60px; color: var(--suave); font-size: 14px; }
+  .metodo { border-top: 1px solid var(--linea); padding-top: 28px; padding-bottom: 60px; color: var(--suave); font-size: 14px; }
   .metodo h2 { color: var(--tinta); font-size: 18px; margin: 0 0 10px; }
   .metodo h3 { color: var(--tinta); font-size: 15px; margin: 18px 0 6px; }
   .metodo table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -121,43 +146,54 @@
   .caja { position: fixed; inset: 0; background: rgba(12,14,16,.92); z-index: 2000; display: none; align-items: center; justify-content: center; }
   .caja.abierta { display: flex; }
   .caja img { max-width: 92vw; max-height: 86vh; object-fit: contain; border-radius: 6px; }
-  .caja button { position: absolute; background: rgba(255,255,255,.14); color: #fff; border: 0; width: 48px; height: 48px;
+  .caja button { position: absolute; background: rgba(0,0,0,.55); color: #fff; border: 1px solid rgba(255,255,255,.35); width: 48px; height: 48px;
     border-radius: 50%; font-size: 22px; cursor: pointer; }
-  .caja button:hover { background: rgba(255,255,255,.26); }
-  .caja .cerrar { top: 18px; right: 18px; } .caja .izq { left: 18px; top: 50%; } .caja .der { right: 18px; top: 50%; }
+  .caja button:hover { background: rgba(0,0,0,.75); }
+  .caja .cerrar { top: 18px; right: 18px; } .caja .izq { left: 18px; top: 50%; transform: translateY(-50%); } .caja .der { right: 18px; top: 50%; transform: translateY(-50%); }
   .caja .leyenda { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; color: #e8e8e8; font-size: 14px; }
 
   /* ---------- Votos: persona, pestanas, botones ---------- */
   .barra .fila1 { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding-top: 10px; padding-bottom: 8px; }
   .persona { display: flex; align-items: center; gap: 8px; }
-  .persona-et { font-size: 12px; color: var(--suave); font-weight: 600; }
-  .seg { display: flex; border: 1px solid var(--linea); border-radius: 10px; overflow: hidden; background: var(--papel); }
-  .seg button { font: inherit; font-size: 14px; border: 0; background: transparent; padding: 7px 14px; cursor: pointer; color: var(--tinta); min-height: 36px; }
+  .persona-et { font-size: 13px; color: var(--suave); font-weight: 600; }
+  .seg { display: flex; border: 1px solid var(--linea-control); border-radius: 8px; background: var(--papel); }
+  .seg button { font: inherit; font-size: 15px; border: 0; background: transparent; padding: 8px 14px; cursor: pointer; color: var(--tinta); min-height: 44px; }
+  .seg button + button { border-left: 1px solid var(--linea); }
+  .seg button:first-child { border-radius: 7px 0 0 7px; } .seg button:last-child { border-radius: 0 7px 7px 0; }
   .seg button[aria-pressed=true] { background: var(--tinta); color: #fff; }
-  .barra .vistas { margin-left: auto; margin-top: 0; }
-  .pestanas { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; width: 100%; padding-bottom: 2px; }
+  .vistas.seg button[aria-pressed=true] { background: var(--acento); }
+  .barra .vistas { margin-left: auto; }
+  .pestanas { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; width: 100%; padding: 4px 32px 4px 4px; margin: -4px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
   .pestanas::-webkit-scrollbar { display: none; }
-  .pestanas button { flex: none; font: inherit; font-size: 14px; border: 1px solid var(--linea); background: var(--papel); color: var(--tinta);
-    padding: 6px 12px; border-radius: 20px; cursor: pointer; min-height: 34px; white-space: nowrap; }
-  .pestanas button b { font-weight: 600; color: var(--suave); margin-left: 4px; font-variant-numeric: tabular-nums; }
-  .pestanas button[aria-selected=true] { background: var(--acento); border-color: var(--acento); color: #fff; }
-  .pestanas button[aria-selected=true] b { color: #d6ebe2; }
-  .pestanas button.potentes:not([aria-selected=true]) { border-color: #9cc9b5; }
-  .sync { font-size: 12px; color: var(--suave); }
+  .pestanas button { flex: none; font: inherit; font-size: 15px; border: 1px solid var(--linea-control); background: var(--papel); color: var(--tinta);
+    padding: 8px 14px; border-radius: 999px; cursor: pointer; min-height: 44px; white-space: nowrap; }
+  .pestanas button b { font-weight: 600; color: var(--suave); font-variant-numeric: tabular-nums; }
+  .pestanas button[aria-pressed=true] { background: var(--acento); border-color: var(--acento); color: #fff; }
+  .pestanas button[aria-pressed=true] b { color: #d6ebe2; }
+  .pestanas button.potentes:not([aria-pressed=true]) { border-color: #4c9a77; }
+  .sync { font-size: 13px; color: var(--suave); }
   .sync.error { color: #a4461f; font-weight: 600; }
-  .b-filtros { display: none; font: inherit; font-size: 14px; border: 1px solid var(--linea); background: var(--papel); border-radius: 10px; padding: 7px 12px; cursor: pointer; min-height: 36px; }
-  .barra .filtros { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding-top: 4px; padding-bottom: 12px; }
+  .b-filtros { display: none; font: inherit; font-size: 15px; border: 1px solid var(--linea-control); background: var(--papel); border-radius: 8px; padding: 8px 14px; cursor: pointer; min-height: 44px; }
+  .b-filtros.activos { border-color: var(--acento); color: var(--acento); font-weight: 600; }
+  .filtros { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; padding-top: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--linea); }
+  .f-acciones { display: flex; gap: 10px; align-items: center; }
+  .f-acciones button { font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; padding: 8px 16px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--linea-control); background: var(--papel); color: var(--tinta); }
+  .f-acciones .f-listo { display: none; background: var(--acento); border-color: var(--acento); color: #fff; }
 
   .votar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .b-voto { font: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px;
-    min-height: 42px; border-radius: 10px; cursor: pointer; background: var(--papel); transition: background .15s, color .15s, border-color .15s; }
+  .b-voto { font: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 48px; border-radius: 8px; cursor: pointer; background: var(--papel); transition: background .15s, color .15s, border-color .15s; }
   .b-voto svg { width: 18px; height: 18px; flex: none; }
-  .b-voto.no { border: 1.5px solid #e2c2b8; color: #a4461f; }
-  .b-voto.si { border: 1.5px solid #a9d3c0; color: #17794a; }
+  .b-voto.no { border: 1.5px solid #bf7660; color: #a4461f; }
+  .b-voto.si { border: 1.5px solid #4c9a77; color: #17794a; }
+  .zona-voto { display: flex; flex-direction: column; gap: 8px; }
+  .zona-voto .otro-voto { order: -1; }
   .b-voto.no.on { background: #b4442c; border-color: #b4442c; color: #fff; }
   .b-voto.si.on { background: #17794a; border-color: #17794a; color: #fff; }
   .otro-voto { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 20px; background: #f1efe9; color: var(--suave); }
+  .chip { font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 20px; background: #f1efe9; color: var(--suave); }
   .chip.like { background: #e3f2ea; color: #17794a; }
   .chip.dislike { background: #f7e6e1; color: #a4461f; }
   .chip.potente { background: #17794a; color: #fff; }
@@ -166,23 +202,23 @@
   .etq.nodisp { background: #3a3f45; color: #fff; }
   .estado-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .b-estado { font: inherit; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px;
-    min-height: 38px; padding: 4px 8px; border-radius: 10px; cursor: pointer; background: var(--papel); border: 1px solid #d9d4c9;
+    min-height: 44px; padding: 4px 8px; border-radius: 8px; cursor: pointer; background: var(--papel); border: 1px solid var(--linea-control);
     color: var(--suave); line-height: 1.2; text-align: center; transition: background .15s, color .15s, border-color .15s; }
   .b-estado svg { width: 16px; height: 16px; flex: none; }
   .b-estado.pend.on { background: #fdf1dc; border-color: #b7791f; color: #6e470b; }
   .b-estado.nodisp.on { background: #3a3f45; border-color: #3a3f45; color: #fff; }
-  .quien-estado { margin: 0; font-size: 12px; color: var(--suave); }
+  .quien-estado { margin: -2px 0 0; font-size: 13px; color: var(--suave); }
   .chip.pend { background: #fdf1dc; color: #6e470b; }
   .chip.nodisp { background: #e6e7e9; color: #3a3f45; }
   .tarjeta.nodisp .galeria img, .sw.nodisp img { filter: grayscale(1); opacity: .8; }
-  .pestanas button.pendientes:not([aria-selected=true]) { border-color: #e2c48a; }
+  .pestanas button.pendientes:not([aria-pressed=true]) { border-color: #b7791f; }
   .tarjeta.saliendo { opacity: 0; transform: scale(.97); transition: opacity .22s, transform .22s; }
-  .mas { display: block; margin: 0 auto 40px; font: inherit; font-size: 15px; font-weight: 600; padding: 10px 22px; border-radius: 10px;
-    border: 1px solid var(--linea); background: var(--papel); cursor: pointer; }
+  .mas { display: block; margin: 0 auto 40px; font: inherit; font-size: 16px; font-weight: 600; padding: 10px 22px; border-radius: 8px; min-height: 44px;
+    border: 1px solid var(--linea-control); background: var(--papel); cursor: pointer; }
 
   /* ---------- Vista Deslizar ---------- */
   #mazo { max-width: 480px; margin: 6px auto 60px; }
-  .pila { position: relative; height: min(64vh, 600px); min-height: 380px; }
+  .pila { position: relative; height: min(64vh, 600px); min-height: 380px; border-radius: 18px; }
   .sw { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; background: #e9e6df; box-shadow: 0 10px 30px rgba(29,33,37,.16);
     touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; will-change: transform; transition: transform .25s ease, opacity .25s ease; }
   .sw.atras { transform: scale(.95) translateY(10px); opacity: .9; pointer-events: none; box-shadow: none; }
@@ -197,11 +233,13 @@
     opacity: 0; text-transform: uppercase; background: rgba(255,255,255,.85); }
   .sello.si { left: 18px; color: #17794a; transform: rotate(-12deg); }
   .sello.no { right: 18px; color: #b4442c; transform: rotate(12deg); }
-  .sw-resumen { position: absolute; left: 0; right: 0; bottom: 0; padding: 60px 16px 14px; color: #fff;
-    background: linear-gradient(to top, rgba(0,0,0,.78), rgba(0,0,0,.45) 55%, transparent); }
-  .sw-precio { font-size: 28px; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; line-height: 1.1; }
-  .sw-precio small { font-size: 14px; font-weight: 500; opacity: .85; }
-  .sw-linea { font-size: 15px; opacity: .95; }
+  .sw-resumen { position: absolute; left: 0; right: 0; bottom: 0; padding: 64px 16px 14px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5);
+    background: linear-gradient(to top, rgba(0,0,0,.85) 0%, rgba(0,0,0,.70) 60%, rgba(0,0,0,0) 100%); }
+  .sw-precio { font-size: 28px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .sw-precio small { font-size: 14px; font-weight: 400; }
+  .sw-linea { font-size: 16px; }
+  .sw-linea.alerta { color: #ffd9c7; font-weight: 600; }
+  .sw-resumen .chip { text-shadow: none; display: inline-block; margin-top: 6px; }
   .botonera { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 16px 0 6px; }
   .d-btn { width: 64px; height: 64px; border-radius: 50%; border: 0; background: var(--papel); cursor: pointer; display: grid; place-items: center;
     box-shadow: 0 4px 14px rgba(29,33,37,.14); transition: transform .12s; }
@@ -210,20 +248,32 @@
   .d-btn.no { color: #b4442c; } .d-btn.si { color: #17794a; }
   .d-btn.mini { width: 46px; height: 46px; color: var(--suave); } .d-btn.mini svg { width: 22px; height: 22px; }
   .d-btn:disabled { opacity: .35; cursor: default; }
-  .d-pos { text-align: center; font-size: 13px; color: var(--suave); font-variant-numeric: tabular-nums; }
-  .d-ayuda { text-align: center; font-size: 12px; color: var(--suave); margin-top: 2px; }
+  .d-pos { text-align: center; font-size: 14px; color: var(--suave); font-variant-numeric: tabular-nums; }
+  .d-ayuda { text-align: center; font-size: 13px; color: var(--suave); margin-top: 2px; }
+  .d-ayuda a { display: inline-block; padding: 6px 0; font-weight: 600; }
+  @media (pointer: coarse) { .solo-teclado { display: none; } }
   .detalle { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); padding: 14px 16px; margin-top: 14px;
     display: flex; flex-direction: column; gap: 8px; }
   .detalle .desc { -webkit-line-clamp: 8; }
   .fin-mazo { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 30px; border: 2px dashed var(--linea);
     border-radius: 18px; color: var(--suave); }
-  .fin-mazo b { display: block; color: var(--tinta); font-size: 18px; margin-bottom: 6px; }
+  .fin-mazo b { display: block; color: var(--tinta); font-size: 20px; margin-bottom: 6px; }
+  .fin-botones { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+  .fin-botones button { font: inherit; font-weight: 600; min-height: 44px; padding: 8px 16px; border-radius: 8px; cursor: pointer;
+    border: 1.5px solid var(--acento); background: var(--papel); color: var(--acento); }
+  @media (min-width: 1000px) {
+    #mazo { max-width: 1060px; display: grid; grid-template-columns: 480px minmax(0, 1fr); gap: 0 28px; align-items: start; }
+    #mazo > .pila, #mazo > .botonera, #mazo > .d-pos, #mazo > .d-ayuda { grid-column: 1; }
+    #mazo > .detalle { grid-column: 2; grid-row: 1 / span 4; margin-top: 0; position: sticky; top: calc(var(--barra) + 12px);
+      max-height: calc(100vh - var(--barra) - 24px); overflow: auto; }
+    #mazo .d-ayuda .ir-detalle { display: none; }
+  }
 
   /* ---------- Modal y aviso ---------- */
   .modal { position: fixed; inset: 0; z-index: 3000; background: rgba(20,22,24,.55); display: grid; place-items: center; padding: 20px; }
   .modal-caja { background: var(--papel); border-radius: 18px; padding: 26px 24px; max-width: 380px; width: 100%; text-align: center; }
   .modal-caja h2 { margin: 0 0 6px; font-size: 22px; }
-  .modal-caja p { margin: 0 0 18px; color: var(--suave); font-size: 14px; }
+  .modal-caja p { margin: 0 0 18px; color: var(--suave); font-size: 15px; }
   .modal-botones { display: grid; gap: 10px; }
   .modal-botones button { font: inherit; font-size: 17px; font-weight: 600; padding: 14px; border-radius: 12px; border: 1px solid var(--linea);
     background: var(--fondo); cursor: pointer; }
@@ -232,23 +282,44 @@
     border-radius: 12px; font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 2500;
     max-width: calc(100vw - 32px); text-align: center; }
   .toast.ver { opacity: 1; transform: translate(-50%, 0); }
+  .toast.con-accion { pointer-events: auto; }
+  .toast button { font: inherit; font-weight: 700; color: #9fe0c3; background: none; border: 0; text-decoration: underline; text-underline-offset: 3px;
+    min-height: 44px; padding: 0 4px; margin-left: 10px; cursor: pointer; }
+  body.en-mazo .toast { bottom: auto; top: calc(var(--barra) + 10px); transform: translate(-50%, -20px); }
+  body.en-mazo .toast.ver { transform: translate(-50%, 0); }
 
   @media (max-width: 760px) {
-    header.cab { padding: 20px 0 12px; }
-    .cab p.sub { font-size: 14px; }
-    .cifra { min-width: 0; padding: 8px 12px; } .cifra b { font-size: 18px; }
+    header.cab { padding-top: 18px; padding-bottom: 10px; }
+    .cab p.sub { display: none; }
+    .cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .cifra { min-width: 0; padding: 8px 10px; } .cifra b { font-size: 20px; } .cifra span { font-size: 12px; line-height: 1.3; display: block; }
+    .cifra:nth-child(3) { display: none; }
+    .cifra:nth-child(4) { order: -1; }
     .envoltura { padding: 0 14px; }
-    .b-filtros { display: inline-block; }
-    .barra .filtros { display: none; }
-    .barra .filtros.abiertos { display: flex; }
-    .persona-et { display: none; }
-    .vistas button, .seg button { padding: 7px 10px; }
+    .barra .fila1 { gap: 8px 10px; }
+    .barra .vistas { margin-left: 0; }
+    .b-filtros { display: inline-block; margin-left: auto; }
+    .filtros { display: none; }
+    .filtros.abiertos { display: flex; }
+    .filtros .campo { flex: 1 1 calc(50% - 7px); min-width: 0; }
+    .filtros .campo:first-child, .filtros .campo.rango { flex-basis: 100%; }
+    .filtros select, .filtros input[type=search], .filtros input[type=range] { width: 100%; }
+    .f-acciones { flex-basis: 100%; justify-content: flex-end; }
+    .f-acciones .f-listo { display: inline-block; }
+    .vistas button, .seg button { padding: 8px 12px; }
     .rejilla { grid-template-columns: 1fr; }
-    .pila { height: min(60vh, 560px); }
+    .pila { height: max(340px, calc(100svh - var(--barra) - 190px)); min-height: 0; }
+    .minimapa { height: 112px; }
+  }
+
+  @media (min-width: 761px) {
+    .barra .fila1 { flex-wrap: nowrap; }
+    .barra .pestanas { order: -1; flex: 1 1 auto; width: auto; min-width: 0; }
+    .barra .vistas { flex: none; }
   }
 
   [hidden] { display: none !important; }
-  @media (max-width: 640px) { .vistas { margin-left: 0; } input[type=search] { width: 150px; } }
+  @media (max-height: 520px) { .barra { position: relative; } html { scroll-padding-top: 0; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -256,29 +327,30 @@
 <header class="cab envoltura">
   <h1>Arriendos en Cali</h1>
   <p class="sub">Casas y apartamentos con 2 o más habitaciones, canon entre $1.200.000 y $2.000.000, estrato 3 o más y fuera del oriente de Cali, reunidos de varios portales.
-    El orden da más peso a lo publicado hace poco. Corte: <b id="corte"></b>.</p>
+    El orden da más peso a lo publicado hace poco.</p>
+  <p class="corte">Corte: <b id="corte"></b></p>
+  <div class="persona">
+    <span class="persona-et" id="persona-et">Votas como</span>
+    <div class="seg" role="group" aria-labelledby="persona-et">
+      <button type="button" data-p="sebastian" aria-pressed="false">Sebastián</button>
+      <button type="button" data-p="daniela" aria-pressed="false">Daniela</button>
+    </div>
+  </div>
   <div class="cifras" id="cifras"></div>
 </header>
 
-<nav class="barra" aria-label="Vistas y filtros">
+<nav class="barra" aria-label="Vistas y listas">
   <div class="envoltura fila1">
-    <div class="persona">
-      <span class="persona-et">Viendo como</span>
-      <div class="seg" role="group" aria-label="Quién está viendo">
-        <button type="button" data-p="sebastian" aria-pressed="false">Sebastián</button>
-        <button type="button" data-p="daniela" aria-pressed="false">Daniela</button>
-      </div>
-    </div>
-    <span class="sync" id="sync" aria-live="polite"></span>
     <div class="vistas seg" role="group" aria-label="Vista">
       <button type="button" id="v-tarjetas" aria-pressed="true">Tarjetas</button>
       <button type="button" id="v-mazo" aria-pressed="false">Deslizar</button>
       <button type="button" id="v-mapa" aria-pressed="false">Mapa</button>
     </div>
     <button type="button" class="b-filtros" id="b-filtros" aria-expanded="false" aria-controls="filtros">Filtros</button>
-    <div class="pestanas" id="pestanas" role="tablist" aria-label="Listas"></div>
+    <div class="pestanas" id="pestanas" role="group" aria-label="Listas"></div>
   </div>
-  <div class="envoltura filtros" id="filtros">
+</nav>
+<div class="envoltura filtros" id="filtros" role="region" aria-label="Filtros">
     <div class="campo"><label for="f-busca">Barrio o texto</label><input type="search" id="f-busca" placeholder="Ej. Valle del Lili"></div>
     <div class="campo"><label for="f-orden">Ordenar por</label>
       <select id="f-orden">
@@ -303,28 +375,32 @@
     <div class="campo"><label for="f-tipo">Tipo</label>
       <select id="f-tipo"><option value="">Casa o apartamento</option><option value="apartamento">Apartamento</option><option value="casa">Casa</option></select></div>
     <div class="campo"><label for="f-fuente">Fuente</label><select id="f-fuente"><option value="">Todas</option></select></div>
-    <div class="campo"><label for="f-min">Total mensual mín. <span class="rango-valor" id="f-min-v"></span></label>
+    <div class="campo rango"><label for="f-min">Total mensual mín. <span class="rango-valor" id="f-min-v"></span></label>
       <input type="range" id="f-min" min="1200000" max="2600000" step="50000" value="1200000"></div>
-    <div class="campo"><label for="f-max">Total mensual máx. <span class="rango-valor" id="f-max-v"></span></label>
+    <div class="campo rango"><label for="f-max">Total mensual máx. <span class="rango-valor" id="f-max-v"></span></label>
       <input type="range" id="f-max" min="1200000" max="2600000" step="50000" value="2600000"></div>
     <label class="chk"><input type="checkbox" id="f-fecha"> Solo con fecha</label>
-  </div>
-</nav>
+    <div class="f-acciones">
+      <button type="button" id="f-limpiar" hidden>Quitar filtros</button>
+      <button type="button" class="f-listo" id="f-listo">Listo</button>
+    </div>
+</div>
 
 <main class="envoltura">
-  <div class="conteo" id="conteo" aria-live="polite"></div>
+  <div class="linea-conteo"><div class="conteo" id="conteo" aria-live="polite"></div><span class="sync" id="sync" aria-live="polite"></span></div>
   <div class="rejilla" id="rejilla"></div>
   <button type="button" class="mas" id="mas" hidden></button>
   <div id="mapa" hidden></div>
   <section id="mazo" hidden aria-label="Revisar uno por uno">
-    <div class="pila" id="pila"></div>
+    <div class="pila" id="pila" tabindex="0" role="group" aria-label="Inmueble actual. Flecha derecha: me gusta. Flecha izquierda: no me gusta. Z: deshacer. Espacio: siguiente foto."></div>
     <div class="botonera">
       <button type="button" class="d-btn no" id="d-no" aria-label="No me gusta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <button type="button" class="d-btn mini" id="d-atras" aria-label="Deshacer el último voto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button>
       <button type="button" class="d-btn si" id="d-si" aria-label="Me gusta"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.4-4.5-9.5-9.1C1 8.5 3.1 4.6 6.9 4.6c2.1 0 3.6 1.1 5.1 3 1.5-1.9 3-3 5.1-3 3.8 0 5.9 3.9 4.4 7.3C19.4 16.5 12 21 12 21z"/></svg></button>
     </div>
-    <div class="d-pos" id="d-pos"></div>
-    <div class="d-ayuda">Desliza a la derecha si te gusta y a la izquierda si no. Toca la foto para ver la siguiente. En computador: flechas ← →, y Z para deshacer.</div>
+    <div class="d-pos" id="d-pos" aria-live="polite" aria-atomic="true"></div>
+    <div class="d-ayuda">Desliza a la derecha si te gusta y a la izquierda si no. Toca la foto para ver la siguiente.<span class="solo-teclado"> En computador: flechas ← →, y Z para deshacer.</span>
+      <br><a class="ir-detalle" href="#detalle">Ver detalle, teléfono y aviso</a></div>
     <div class="detalle" id="detalle"></div>
   </section>
   <div class="vacio" id="vacio" hidden></div>
@@ -351,7 +427,8 @@
   <h3>Votos</h3>
   <p>Cada persona marca me gusta o no me gusta. <b>Potentes</b>: les gusta a los dos. <b>Por conversar</b>: uno sí y el otro no.
     <b>Descartados</b>: no les gusta a ninguno de los dos; salen de todas las demás listas. Los votos se guardan en línea y se ven en
-    los dos teléfonos; si no hay conexión, quedan en el teléfono y se envían al volver.</p>
+    los dos teléfonos; si no hay conexión, quedan en el teléfono y se envían al volver. <b>Todos</b> muestra todo menos lo descartado
+    por los dos y lo que ya no está disponible.</p>
   <p>Además de votar, cualquiera de los dos puede marcar un inmueble como <b>Pendiente respuesta</b> (ya escribieron o llamaron y esperan
     que les contesten) o <b>Ya no disponible</b> (se arrendó o lo retiraron). La marca es compartida: la ven los dos, con quién la puso.
     Lo pendiente sigue en sus listas y además aparece en <b>Pendientes</b>; lo no disponible sale de todas las listas y queda solo en
@@ -375,13 +452,12 @@
 <div class="modal" id="quien" hidden role="dialog" aria-modal="true" aria-labelledby="quien-t">
   <div class="modal-caja">
     <h2 id="quien-t">¿Quién está viendo?</h2>
-    <p>Tus me gusta y no me gusta quedan a tu nombre. Puedes cambiar de persona arriba, en "Viendo como".</p>
+    <p>Tus me gusta y no me gusta quedan a tu nombre. Desliza a la derecha lo que te guste y a la izquierda lo que no: lo que les guste a los dos queda en <b>Potentes</b>, y donde no coincidan, en <b>Por conversar</b>. Si comparten celular, cambien arriba, en "Votas como".</p>
     <div class="modal-botones"><button type="button" data-p="sebastian">Sebastián</button><button type="button" data-p="daniela">Daniela</button></div>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 const DATOS = /*__DATOS__*/null;
 const NOTAS = /*__NOTAS__*/[];
@@ -393,6 +469,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const NOM = { sebastian: "Sebastián", daniela: "Daniela" };
+const TACTIL = matchMedia("(pointer: coarse)").matches;
 const ICO = {
   reloj: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>`,
   fuera: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/></svg>`,
@@ -408,6 +485,7 @@ function hace(d, cota) {
   if (d < 60) return `Hace ${d} días`;
   return `Hace ${Math.round(d / 30)} meses`;
 }
+const sinFecha = a => (a.dias ?? a.dias_cota) == null;
 function colorFresco(d, cota) {
   if ((d === null || d === undefined) && cota) d = cota;
   if (d === null || d === undefined) return "var(--f4)";
@@ -470,8 +548,14 @@ function votar(a, voto) {
   else filas.delete(`${yo}|${k}`);
   pendientes.push({ tabla: "votos", inmueble: k, persona: yo, voto: voto || null, actualizado: ahora });
   aplicar(); guardarLocal(); enviar();
-  if (voto === "like" && a._v[otra()] === "like") toast(`Coinciden: a ${NOM[otra()]} también le gustó. Quedó en Potentes.`);
   actualizarConteos();
+}
+function textoVoto(a, voto) {
+  const donde = a.barrio ? `${a.barrio} (${pesos(a.canon)})` : pesos(a.canon);
+  if (voto === "like" && a._v[otra()] === "like") return `Coinciden en ${donde}: a ${NOM[otra()]} también le gustó. Ya está en Potentes.`;
+  if (voto === "like") return "Guardado en Mis me gusta.";
+  if (voto === "dislike") return a._v[otra()] === "dislike" ? "Descartado por los dos." : "Guardado en Mis no me gusta.";
+  return "Quitaste tu voto.";
 }
 
 // Pendiente respuesta / Ya no disponible: una sola marca por inmueble, compartida
@@ -485,10 +569,9 @@ function marcarEstado(a, estado) {
   pendientes.push({ tabla: "estados", inmueble: k, estado: estado || null, persona: yo, actualizado: ahora });
   aplicar(); guardarLocal(); enviar();
   actualizarConteos();
-  toast(estado === "pendiente" ? "Marcado como pendiente de respuesta. También aparece en la pestaña Pendientes."
-    : estado === "no_disponible" ? "Marcado como ya no disponible: sale de las listas y queda en No disponibles."
-    : "Se quitó la marca.");
 }
+const textoMarca = e => e === "pendiente" ? "Marcado como pendiente de respuesta. También aparece en Pendientes."
+  : e === "no_disponible" ? "Marcado como ya no disponible: sale de las listas y queda en No disponibles." : "Se quitó la marca.";
 
 async function sb(ruta, op = {}) {
   const h = { apikey: SB.key, "Content-Type": "application/json", ...(op.headers || {}) };
@@ -564,19 +647,46 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) trae
 addEventListener("online", () => { enviar(); traer(); });
 
 let tToast;
-function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("ver"); clearTimeout(tToast); tToast = setTimeout(() => el.classList.remove("ver"), 3200); }
+function toast(t, accion) {
+  const el = $("#toast"); el.textContent = t;
+  el.classList.toggle("con-accion", !!accion);
+  if (accion) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = accion.texto;
+    b.onclick = () => { el.classList.remove("ver", "con-accion"); clearTimeout(tToast); accion.fn(); };
+    el.append(b);
+  }
+  el.classList.add("ver"); clearTimeout(tToast);
+  tToast = setTimeout(() => el.classList.remove("ver", "con-accion"), accion ? 6000 : 3500);
+}
 
 /* ================= Persona ================= */
+const FONDO = ["header.cab", "nav.barra", "#filtros", "main", "#metodo"];
+const bloquearFondo = si => FONDO.forEach(sel => { const el = $(sel); if (el) el.inert = si; });
+let focoQuien = null;
+function abrirQuien() {
+  focoQuien = document.activeElement;
+  $("#quien").hidden = false; bloquearFondo(true);
+  $("#quien [data-p]").focus();
+}
 function ponerPersona(p) {
+  const antes = yo, habiaModal = !$("#quien").hidden;
   yo = p; localStorage.setItem("arriendos.yo", p);
   $$(".persona .seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === p));
-  $("#quien").hidden = true;
+  $("#quien").hidden = true; bloquearFondo(false);
   pintar(true);
+  if (habiaModal && vistaActual === "mazo") irAlMazo();
+  else if (habiaModal) (focoQuien && focoQuien !== document.body && document.contains(focoQuien) ? focoQuien : $(".persona .seg [aria-pressed=true]")).focus();
+  if (antes && antes !== p) toast(`Ahora votas como ${NOM[p]}.`);
 }
 $$(".persona .seg button, #quien [data-p]").forEach(b => b.addEventListener("click", () => ponerPersona(b.dataset.p)));
 
 /* ================= Cabecera, filtros y pestanas ================= */
 $("#corte").textContent = DATOS.meta.corte_texto;
+document.addEventListener("keydown", e => {        // el modal de persona retiene el foco
+  if ($("#quien").hidden || e.key !== "Tab") return;
+  const bs = $$("#quien [data-p]"), i = bs.indexOf(document.activeElement);
+  e.preventDefault(); bs[(i + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus();
+});
 $("#vm").textContent = DATOS.meta.vida_media;
 const semana = avisos.filter(a => a.dias !== null && a.dias <= 7).length;
 const fuentesActivas = Object.values(DATOS.meta.por_fuente).filter(v => v.validos > 0).length;
@@ -597,20 +707,25 @@ $("#tabla-fuentes tbody").innerHTML = Object.entries(DATOS.meta.por_fuente)
 $("#notas").innerHTML = NOTAS.length ? "<ul>" + NOTAS.map(n => `<li>${esc(n)}</li>`).join("") + "</ul>" : "<p>Sin observaciones.</p>";
 
 const PESTANAS = [
-  ["revisar", "Por revisar"], ["potentes", "Potentes"], ["pendientes", "Pendientes"], ["mios", "Mis me gusta"],
-  ["conversar", "Por conversar"], ["nomios", "Mis no me gusta"], ["descartados", "Descartados"],
+  ["revisar", "Por revisar"], ["potentes", "Potentes"], ["conversar", "Por conversar"], ["pendientes", "Pendientes"],
+  ["mios", "Mis me gusta"], ["nomios", "Mis no me gusta"], ["descartados", "Descartados"],
   ["nodisp", "No disponibles"], ["todos", "Todos"],
 ];
 let pestana = localStorage.getItem("arriendos.pestana") || "revisar";
 if (!PESTANAS.some(p => p[0] === pestana)) pestana = "revisar";
 $("#pestanas").innerHTML = PESTANAS.map(([id, t]) =>
-  `<button type="button" role="tab" data-t="${id}" class="${id}" aria-selected="${id === pestana}">${t}<b data-c="${id}"></b></button>`).join("");
+  `<button type="button" data-t="${id}" class="${id}" aria-pressed="${id === pestana}">${t} <b data-c="${id}"></b></button>`).join("");
+requestAnimationFrame(() => { const b = $("#pestanas [aria-pressed=true]"); if (b) $("#pestanas").scrollLeft = b.offsetLeft - 40; });
 $("#pestanas").addEventListener("click", e => {
   const b = e.target.closest("[data-t]"); if (!b) return;
-  pestana = b.dataset.t; localStorage.setItem("arriendos.pestana", pestana);
-  $$("#pestanas button").forEach(x => x.setAttribute("aria-selected", x === b));
-  pintar(true);
+  irPestana(b.dataset.t);
 });
+function irPestana(t) {
+  pestana = t; localStorage.setItem("arriendos.pestana", pestana);
+  $$("#pestanas button").forEach(x => x.setAttribute("aria-pressed", x.dataset.t === t));
+  $(`#pestanas [data-t="${t}"]`)?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  pintar(true);
+}
 
 function enPestana(a, t) {
   const v = a._v[yo], o = a._v[otra()];
@@ -629,6 +744,20 @@ function enPestana(a, t) {
 }
 
 const ctrl = ["#f-busca", "#f-orden", "#f-dias", "#f-zona", "#f-hab", "#f-estrato", "#f-tipo", "#f-fuente", "#f-min", "#f-max", "#f-fecha"];
+const valorDe = el => el.type === "checkbox" ? el.checked : el.value;
+const PORDEFECTO = Object.fromEntries(ctrl.map(s => [s, $(s).type === "checkbox" ? false : $(s).tagName === "SELECT" ? $(s).options[0].value : $(s).defaultValue]));
+function filtrosActivos() { return ctrl.filter(s => s !== "#f-orden" && valorDe($(s)) !== PORDEFECTO[s]).length; }
+function guardarFiltros() { localStorage.setItem("arriendos.filtros", JSON.stringify(Object.fromEntries(ctrl.map(s => [s, valorDe($(s))])))); }
+function restaurarFiltros() {
+  const g = leer("arriendos.filtros", {});
+  for (const s of ctrl) {
+    if (!(s in g)) continue;
+    const el = $(s);
+    if (el.type === "checkbox") el.checked = !!g[s];
+    else if (el.tagName === "SELECT") { if ([...el.options].some(o => o.value === g[s])) el.value = g[s]; }
+    else el.value = g[s];
+  }
+}
 function pasaFiltros() {
   const q = $("#f-busca").value.trim().toLowerCase();
   const dias = +$("#f-dias").value, zona = $("#f-zona").value, hab = +$("#f-hab").value;
@@ -716,7 +845,7 @@ function chipOtra(a) {
 }
 function etiquetasDe(a) {
   const tipo = cap((a.tipo || "inmueble").toLowerCase());
-  return `<span class="etq fresca" style="background:${colorFresco(a.dias, a.dias_cota)}">${hace(a.dias, a.dias_cota)}</span><span class="etq">${esc(tipo)}</span>` +
+  return `<span class="etq fresca${sinFecha(a) ? " sinfecha" : ""}" style="background:${colorFresco(a.dias, a.dias_cota)}">${hace(a.dias, a.dias_cota)}</span><span class="etq">${esc(tipo)}</span>` +
     (esPotente(a) ? `<span class="etq potente">Potente</span>` : "") +
     (a._e === "pendiente" ? `<span class="etq pend">Pendiente respuesta</span>` : a._e === "no_disponible" ? `<span class="etq nodisp">Ya no disponible</span>` : "");
 }
@@ -754,17 +883,34 @@ function fechaDe(a) {
   return a.fecha_texto ? `${a.fecha_es_actualizacion ? "Actualizado" : "Publicado"} el ${a.fecha_texto}`
     : a.dias_cota ? `Publicado o renovado en los últimos ${a.dias_cota} días (filtro de Marketplace)` : "El portal no muestra fecha";
 }
+const telValido = d => /^(3\d{9}|60\d{8})$/.test(d);
+function mensajeWa(a) {
+  return encodeURIComponent(`Hola, vi el ${(a.tipo || "inmueble").toLowerCase()} en arriendo${a.barrio ? " en " + a.barrio : ""} por ${pesos(a.canon)}, publicado en ${a.portal_nombre}. ¿Sigue disponible?`);
+}
 function telsDe(a) {
-  return (a.telefonos || []).length ? `<div class="tels">${a.telefonos.map(t => `<a href="tel:+57${t.replace(/\D/g, "")}">${esc(t)}</a>`).join(" · ")}</div>` : "";
+  const tels = (a.telefonos || []).filter(t => telValido(t.replace(/\D/g, "")));
+  if (!tels.length) return "";
+  return `<div class="tels">${tels.map(t => {
+    const d = t.replace(/\D/g, "");
+    const wa = d.startsWith("3") ? `<a class="wa" href="https://wa.me/57${d}?text=${mensajeWa(a)}" target="_blank" rel="noopener">WhatsApp</a>` : "";
+    return `<span class="tel"><a href="tel:+57${d}" aria-label="Llamar al ${esc(t)}">${esc(t)}</a>${wa}</span>`;
+  }).join("")}</div>`;
+}
+function descDe(a) {
+  if (!a.descripcion) return "";
+  const larga = a.descripcion.length > 170;
+  return `<p class="desc">${esc(a.descripcion)}${a.descripcion.length >= 395 ? " (sigue en el aviso)" : ""}</p>` +
+    (larga ? `<button type="button" class="leer" aria-expanded="false">Leer más</button>` : "");
 }
 function tarjeta(a) {
   const fotos = a.fotos || [];
   const tipo = cap((a.tipo || "inmueble").toLowerCase());
   const lugar = lugarDe(a);
   const r = Math.round(60 * a.recencia), j = Math.round(40 * a.ajuste);
-  return `<article class="tarjeta${a._e === "no_disponible" ? " nodisp" : ""}" data-id="${a._rank}">
-    <div class="galeria" data-i="0" tabindex="0" aria-label="Fotos del aviso ${a._rank}">
+  return `<article class="tarjeta${a._e === "no_disponible" ? " nodisp" : ""}" data-id="${a._rank}" tabindex="-1" aria-label="${esc(tipo)} en ${esc(lugar)}, ${pesos(a.canon)}">
+    <div class="galeria" data-i="0">
       ${fotos.length ? `<img src="${esc(fotos[0])}" alt="${esc(tipo)} en ${esc(lugar)}" loading="lazy" referrerpolicy="no-referrer">` : ""}
+      ${fotos.length ? `<button type="button" class="ampliar" aria-label="Ver ${fotos.length === 1 ? "la foto" : `las ${fotos.length} fotos`} en grande"></button>` : ""}
       <div class="sinfoto" ${fotos.length ? "hidden" : ""}>Sin fotos disponibles.<br>Míralas en el aviso original.</div>
       <div class="etiquetas">${etiquetasDe(a)}</div>
       <span class="puesto" title="Posición por puntaje">#${a._rank}</span>
@@ -776,18 +922,17 @@ function tarjeta(a) {
       <div class="admin">${textoAdmin(a)}</div>
       <div class="datos">${chipsDatos(a)}</div>
       <p class="lugar">${esc(lugar)}${a.direccion ? `<br><span class="dir">${esc(a.direccion)}</span>` : ""}</p>
-      ${minimapa(a)}
+      <div class="zona-voto">${zonaVoto(a)}</div>
       ${a.titulo ? `<p class="titulo">${esc(a.titulo)}</p>` : ""}
-      ${a.descripcion ? `<p class="desc">${esc(a.descripcion)}</p>` : ""}
+      ${descDe(a)}
+      ${minimapa(a)}
       <div class="pie">
-        <div class="zona-voto">${zonaVoto(a)}</div>
         <div class="puntaje" title="Recencia ${r} de 60 · Ajuste ${j} de 40">
-          <span><b style="color:var(--tinta)">${Math.round(a.puntaje)}</b>/100</span>
-          <span class="medidor"><i class="r" style="width:${r}%"></i><i class="a" style="width:${j}%"></i></span>
+          <span>Puntaje <b style="color:var(--tinta)">${Math.round(a.puntaje)}</b>/100</span>
+          <span class="medidor" aria-hidden="true"><i style="width:${Math.round(a.puntaje)}%"></i></span>
         </div>
         <div class="fecha">${fechaDe(a)}${a.inmobiliaria ? " · " + esc(a.inmobiliaria) : ""}</div>
-        ${telsDe(a)}
-        ${enlacesDe(a)}
+        <div class="contacto">${telsDe(a)}${enlacesDe(a)}</div>
       </div>
     </div>
   </article>`;
@@ -822,28 +967,49 @@ function pintar(reset) {
   const etiqueta = PESTANAS.find(p => p[0] === pestana)[1];
   $("#conteo").textContent = `${etiqueta}: ${lista.length} inmueble${lista.length === 1 ? "" : "s"}` +
     (base.length !== avisos.length ? ` · filtros activos (${base.length} de ${avisos.length})` : "");
+  const nf = filtrosActivos();
+  $("#b-filtros").textContent = nf ? `Filtros (${nf})` : "Filtros";
+  $("#b-filtros").classList.toggle("activos", nf > 0);
+  $("#f-limpiar").hidden = nf === 0;
+  guardarFiltros();
   $("#vacio").hidden = lista.length > 0 || vistaActual === "mazo";
   $("#vacio").textContent = textoVacio();
   if (vistaActual === "tarjetas") { if (reset) mostrados = LOTE; pintarTarjetas(); }
-  else if (vistaActual === "mapa") pintarMapa();
+  else if (vistaActual === "mapa") pintarMapa(true);
   else if (vistaActual === "mazo") armarMazo();
 }
 ctrl.forEach(s => $(s).addEventListener(["#f-busca", "#f-min", "#f-max"].includes(s) ? "input" : "change", () => pintar(true)));
 $("#f-min").addEventListener("input", () => { if (+$("#f-min").value > +$("#f-max").value) { $("#f-max").value = $("#f-min").value; pintar(true); } });
 $("#f-max").addEventListener("input", () => { if (+$("#f-max").value < +$("#f-min").value) { $("#f-min").value = $("#f-max").value; pintar(true); } });
-$("#b-filtros").addEventListener("click", () => {
-  const abierto = $("#filtros").classList.toggle("abiertos");
-  $("#b-filtros").setAttribute("aria-expanded", abierto);
+function abrirFiltros(si) {
+  $("#filtros").classList.toggle("abiertos", si);
+  $("#b-filtros").setAttribute("aria-expanded", si);
+  if (si) {
+    $("#filtros").scrollIntoView({ block: "start", behavior: reducido ? "auto" : "smooth" });
+    if (!TACTIL) $("#f-busca").focus({ preventScroll: true });     // en el celular no abrir el teclado sin pedirlo
+  }
+}
+$("#b-filtros").addEventListener("click", () => abrirFiltros(!$("#filtros").classList.contains("abiertos")));
+$("#f-listo").addEventListener("click", () => { abrirFiltros(false); $("#b-filtros").focus({ preventScroll: true }); $("#conteo").scrollIntoView({ block: "start" }); });
+$("#f-limpiar").addEventListener("click", () => {
+  for (const s of ctrl) { const el = $(s); if (el.type === "checkbox") el.checked = PORDEFECTO[s]; else el.value = PORDEFECTO[s]; }
+  pintar(true);
 });
 
 // Votos desde las tarjetas
-function tarjetaVotada(card, a) {
+// Devuelve true si la tarjeta salio de la lista. foco: selector del control que tenia el foco, para devolverlo.
+function tarjetaVotada(card, a, foco) {
   if (!enPestana(a, pestana)) {
+    const sig = card.nextElementSibling?.classList.contains("tarjeta") ? card.nextElementSibling : card.previousElementSibling;
     lista = lista.filter(x => x !== a);
     card.classList.add("saliendo");
-    setTimeout(() => card.remove(), reducido ? 0 : 230);
+    setTimeout(() => { card.remove(); if (foco && sig) sig.focus({ preventScroll: true }); }, reducido ? 0 : 230);
     $("#conteo").textContent = $("#conteo").textContent.replace(/: \d+ inmuebles?/, `: ${lista.length} inmueble${lista.length === 1 ? "" : "s"}`);
-  } else refrescarTarjeta(card, a);
+    return true;
+  }
+  refrescarTarjeta(card, a);
+  if (foco) card.querySelector(foco)?.focus();
+  return false;
 }
 function refrescarTarjeta(card, a) {
   card.querySelector(".zona-voto").innerHTML = zonaVoto(a);
@@ -861,7 +1027,7 @@ function refrescarVotos() {
       $("#detalle .zona-estado").innerHTML = zonaEstado(a);
       const top = $("#pila .sw.arriba .etiquetas"); if (top) top.innerHTML = etiquetasDe(a);
     }
-  } else if (vistaActual === "mapa") { base = pasaFiltros(); lista = base.filter(a => enPestana(a, pestana)); pintarMapa(); }
+  } else if (vistaActual === "mapa") { base = pasaFiltros(); lista = base.filter(a => enPestana(a, pestana)); pintarMapa(false); }
 }
 
 // Galeria en tarjeta
@@ -876,18 +1042,30 @@ $("#rejilla").addEventListener("click", e => {
   const bv = e.target.closest(".b-voto");
   if (bv) {
     const card = bv.closest(".tarjeta"), a = porRank.get(+card.dataset.id);
-    if (!yo) { $("#quien").hidden = false; return; }
-    const voto = bv.dataset.voto;
-    votar(a, a._v[yo] === voto ? null : voto);
-    tarjetaVotada(card, a);
+    if (!yo) { abrirQuien(); return; }
+    const previo = a._v[yo] || null, voto = bv.dataset.voto, nuevo = previo === voto ? null : voto;
+    const conFoco = document.activeElement === bv ? `.b-voto[data-voto="${voto}"]` : null;
+    votar(a, nuevo);
+    const salio = tarjetaVotada(card, a, conFoco);
+    const coinciden = nuevo === "like" && a._v[otra()] === "like";
+    if (salio || coinciden) toast(textoVoto(a, nuevo), salio ? { texto: "Deshacer", fn: () => { votar(a, previo); pintar(false); } } : null);
     return;
   }
   const be = e.target.closest(".b-estado");
   if (be) {
     const card = be.closest(".tarjeta"), a = porRank.get(+card.dataset.id);
-    if (!yo) { $("#quien").hidden = false; return; }
-    marcarEstado(a, a._e === be.dataset.estado ? null : be.dataset.estado);
-    tarjetaVotada(card, a);
+    if (!yo) { abrirQuien(); return; }
+    const previo = a._e, nuevo = previo === be.dataset.estado ? null : be.dataset.estado;
+    const conFoco = document.activeElement === be ? `.b-estado[data-estado="${be.dataset.estado}"]` : null;
+    marcarEstado(a, nuevo);
+    const salio = tarjetaVotada(card, a, conFoco);
+    toast(textoMarca(nuevo), salio ? { texto: "Deshacer", fn: () => { marcarEstado(a, previo); pintar(false); } } : null);
+    return;
+  }
+  const leer = e.target.closest(".leer");
+  if (leer) {
+    const d = leer.previousElementSibling, abierta = d.classList.toggle("abierta");
+    leer.textContent = abierta ? "Leer menos" : "Leer más"; leer.setAttribute("aria-expanded", abierta);
     return;
   }
   const gal = e.target.closest(".galeria"); if (!gal) return;
@@ -897,33 +1075,30 @@ $("#rejilla").addEventListener("click", e => {
   if (e.target.closest(".flecha.der")) return mostrarFoto(gal, a, i + 1);
   abrirCaja(a, i);
 });
-$("#rejilla").addEventListener("keydown", e => {
-  const gal = e.target.closest(".galeria"); if (!gal || !["Enter", " "].includes(e.key)) return;
-  e.preventDefault(); const a = porRank.get(+gal.closest(".tarjeta").dataset.id); if (a.fotos.length) abrirCaja(a, +gal.dataset.i);
-});
 $("#rejilla").addEventListener("error", e => {
   if (e.target.tagName !== "IMG") return;
   const gal = e.target.closest(".galeria"); if (!gal) return;
   const a = porRank.get(+gal.closest(".tarjeta").dataset.id);
   if (a.fotos.length > 1 && !e.target.dataset.reintento) { e.target.dataset.reintento = "1"; return mostrarFoto(gal, a, +gal.dataset.i + 1); }
   e.target.hidden = true; gal.querySelector(".sinfoto").hidden = false;
+  gal.querySelectorAll(".ampliar, .flecha, .contador").forEach(x => x.hidden = true);
 }, true);
 
 /* ================= Caja de fotos ================= */
 let caja = { a: null, i: 0 }, focoAntes = null;
-function abrirCaja(a, i) { focoAntes = document.activeElement; caja = { a, i }; $("#caja").classList.add("abierta"); fotoCaja(0); $("#caja-cerrar").focus(); }
+function abrirCaja(a, i) { focoAntes = document.activeElement; caja = { a, i }; $("#caja").classList.add("abierta"); bloquearFondo(true); fotoCaja(0); $("#caja-cerrar").focus(); }
 function fotoCaja(d) {
   const n = caja.a.fotos.length; caja.i = (caja.i + d + n) % n;
   $("#caja-img").src = caja.a.fotos[caja.i];
   $("#caja-leyenda").textContent = `${caja.i + 1} de ${n} · ${pesos(caja.a.canon)} · ${caja.a.barrio || ""}`;
 }
-function cerrarCaja() { $("#caja").classList.remove("abierta"); if (focoAntes) focoAntes.focus(); }
+function cerrarCaja() { $("#caja").classList.remove("abierta"); bloquearFondo(false); if (focoAntes) focoAntes.focus(); }
 $("#caja-cerrar").onclick = cerrarCaja; $("#caja-izq").onclick = () => fotoCaja(-1); $("#caja-der").onclick = () => fotoCaja(1);
 $("#caja").addEventListener("click", e => { if (e.target.id === "caja") cerrarCaja(); });
 
 /* ================= Vista Deslizar ================= */
 let mazo = [], mi = 0, hist = [];
-function armarMazo() { mazo = lista.slice(); mi = 0; hist = []; pintarMazo(); }
+function armarMazo() { mazo = lista.slice(); mi = 0; pintarMazo(); }   // hist se conserva: deshacer sigue sirviendo al cambiar de lista
 function cartaSw(a, atras) {
   const fotos = a.fotos || [];
   const tipo = cap((a.tipo || "inmueble").toLowerCase());
@@ -936,9 +1111,12 @@ function cartaSw(a, atras) {
     <div class="etiquetas">${etiquetasDe(a)}</div>
     <div class="sello si">Me gusta</div><div class="sello no">No</div>
     <div class="sw-resumen">
-      <div class="sw-precio">${pesos(a.canon)} <small>al mes</small></div>
+      <div class="sw-precio">${a.administracion && !a.admin_incluida ? pesos(a.total_mes) : pesos(a.canon)}
+        <small>${a.admin_incluida ? "al mes, admin. incluida" : a.administracion ? "al mes con admin." : "canon · admin. sin dato"}</small></div>
+      ${a.total_mes > 2000000 ? `<div class="sw-linea alerta">Pasa de $2.000.000 con administración</div>` : ""}
       <div class="sw-linea">${esc(linea)}</div>
       <div class="sw-linea">${esc(lugarDe(a))}</div>
+      ${yo && a._v[otra()] ? chipOtra(a) : ""}
     </div>
   </div>`;
 }
@@ -950,10 +1128,9 @@ function detalleSw(a) {
     <p class="lugar">${esc(lugarDe(a))}${a.direccion ? `<br><span class="dir">${esc(a.direccion)}</span>` : ""}</p>
     ${minimapa(a)}
     ${a.titulo ? `<p class="titulo">${esc(a.titulo)}</p>` : ""}
-    ${a.descripcion ? `<p class="desc">${esc(a.descripcion)}</p>` : ""}
+    ${descDe(a)}
     <div class="fecha">${fechaDe(a)}${a.inmobiliaria ? " · " + esc(a.inmobiliaria) : ""}</div>
-    ${telsDe(a)}
-    ${enlacesDe(a)}`;
+    <div class="contacto">${telsDe(a)}${enlacesDe(a)}</div>`;
 }
 function pintarMazo() {
   const a = mazo[mi], b = mazo[mi + 1];
@@ -961,14 +1138,20 @@ function pintarMazo() {
   $("#d-no").disabled = $("#d-si").disabled = !a;
   if (!a) {
     const pot = avisos.filter(a => esPotente(a) && a._e !== "no_disponible").length;
-    $("#pila").innerHTML = `<div class="fin-mazo"><div><b>No quedan inmuebles aquí</b>${mazo.length ? "Revisaste todos los de esta lista con estos filtros." : textoVacio()}<br><br>Potentes hasta ahora: ${pot}</div></div>`;
+    const conv = avisos.filter(a => enPestana(a, "conversar")).length;
+    $("#pila").innerHTML = `<div class="fin-mazo"><div><b>No quedan inmuebles aquí</b>${mazo.length ? "Revisaste todos los de esta lista con estos filtros." : esc(textoVacio())}
+      <div class="fin-botones">${pestana !== "potentes" ? `<button type="button" data-ir="potentes">Ver Potentes (${pot})</button>` : ""}${pestana !== "conversar" ? `<button type="button" data-ir="conversar">Ver Por conversar (${conv})</button>` : ""}</div></div></div>`;
     $("#detalle").hidden = true; $("#d-pos").textContent = "";
     return;
   }
   $("#pila").innerHTML = (b ? cartaSw(b, true) : "") + cartaSw(a, false);
   $("#detalle").hidden = false;
   $("#detalle").innerHTML = detalleSw(a);
-  $("#d-pos").textContent = `${mi + 1} de ${mazo.length}` + (a._v[yo] ? ` · ya votaste: ${a._v[yo] === "like" ? "me gusta" : "no me gusta"}` : "");
+  const faltan = base.filter(x => !x._v[yo] && x._e !== "no_disponible").length;
+  $("#d-pos").innerHTML = `${yo ? `Votas como <b>${NOM[yo]}</b> · ` : ""}${mi + 1} de ${mazo.length}` +
+    `<span class="vh">: ${esc(pesos(a.canon))}, ${esc(lugarDe(a))}</span>` +
+    (a._v[yo] ? ` · ya votaste: ${a._v[yo] === "like" ? "me gusta" : "no me gusta"}` : "") +
+    (pestana !== "revisar" && faltan ? ` · te faltan ${faltan} por revisar` : "");
   arrastre($("#pila .sw.arriba"), a);
 }
 function fotoSw(el, a, d) {
@@ -982,10 +1165,10 @@ function sellos(el, dx) {
   el.querySelector(".sello.no").style.opacity = Math.max(0, Math.min(1, -dx / 100));
 }
 function arrastre(el, a) {
-  let x0 = 0, y0 = 0, dx = 0, dy = 0, activo = false, pid = null;
+  let x0 = 0, y0 = 0, dx = 0, dy = 0, t0 = 0, activo = false, pid = null;
   el.addEventListener("pointerdown", e => {
     if (e.button > 0) return;
-    activo = true; pid = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = dy = 0;
+    activo = true; pid = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = dy = 0; t0 = performance.now();
     el.setPointerCapture(pid); el.style.transition = "none";
   });
   el.addEventListener("pointermove", e => {
@@ -996,7 +1179,8 @@ function arrastre(el, a) {
   });
   const soltar = e => {
     if (!activo) return; activo = false; el.style.transition = "";
-    if (Math.abs(dx) > 100) return decidir(dx > 0 ? "like" : "dislike");
+    const v = Math.abs(dx) / Math.max(1, performance.now() - t0);      // px por ms: un gesto rapido y corto tambien cuenta
+    if (Math.abs(dx) > 100 || (Math.abs(dx) > 45 && v > 0.5)) return decidir(dx > 0 ? "like" : "dislike");
     el.style.transform = ""; sellos(el, 0);
     if (Math.abs(dx) < 6 && Math.abs(dy) < 6 && e.type === "pointerup") {
       const r = el.getBoundingClientRect();
@@ -1008,10 +1192,11 @@ function arrastre(el, a) {
 }
 let volando = false;
 function decidir(voto) {
-  const a = mazo[mi]; if (!a || volando || !yo) { if (!yo) $("#quien").hidden = false; return; }
+  const a = mazo[mi]; if (!a || volando || !yo) { if (!yo) abrirQuien(); return; }
   const el = $("#pila .sw.arriba");
   hist.push({ a, previo: a._v[yo] || null });
   votar(a, voto);
+  if (voto === "like" && a._v[otra()] === "like") toast(textoVoto(a, voto));
   const sig = () => { volando = false; mi++; pintarMazo(); };
   if (reducido || !el) return sig();
   volando = true;
@@ -1033,52 +1218,99 @@ $("#d-si").onclick = () => decidir("like");
 $("#d-no").onclick = () => decidir("dislike");
 $("#d-atras").onclick = deshacer;
 $("#detalle").addEventListener("click", e => {
+  const leer = e.target.closest(".leer");
+  if (leer) {
+    const d = leer.previousElementSibling, abierta = d.classList.toggle("abierta");
+    leer.textContent = abierta ? "Leer menos" : "Leer más"; leer.setAttribute("aria-expanded", abierta);
+    return;
+  }
   const be = e.target.closest(".b-estado"); if (!be) return;
   const a = mazo[mi]; if (!a || volando) return;
-  if (!yo) { $("#quien").hidden = false; return; }
-  marcarEstado(a, a._e === be.dataset.estado ? null : be.dataset.estado);
-  if (!enPestana(a, pestana)) mazo.splice(mi, 1);     // p. ej. ya no disponible: pasa al siguiente
+  if (!yo) { abrirQuien(); return; }
+  const previo = a._e, nuevo = previo === be.dataset.estado ? null : be.dataset.estado;
+  marcarEstado(a, nuevo);
+  const salio = !enPestana(a, pestana);
+  if (salio) mazo.splice(mi, 1);                       // p. ej. ya no disponible: pasa al siguiente
   pintarMazo();
+  toast(textoMarca(nuevo), salio ? { texto: "Deshacer", fn: () => { marcarEstado(a, previo); mazo.splice(mi, 0, a); pintarMazo(); } } : null);
 });
+$("#pila").addEventListener("click", e => { const b = e.target.closest("[data-ir]"); if (b) irPestana(b.dataset.ir); });
+$("#pila").addEventListener("error", e => {          // foto caida en Deslizar: probar la siguiente y si no, aviso
+  if (e.target.tagName !== "IMG") return;
+  const el = e.target.closest(".sw"), a = el && porRank.get(+el.dataset.id); if (!a) return;
+  if ((a.fotos || []).length > 1 && !e.target.dataset.reintento) { e.target.dataset.reintento = "1"; return fotoSw(el, a, 1); }
+  e.target.outerHTML = `<div class="sinfoto">No se pudo cargar la foto.<br>Mírala en el aviso original.</div>`;
+}, true);
 
 document.addEventListener("keydown", e => {
   if ($("#caja").classList.contains("abierta")) {
     if (e.key === "Escape") cerrarCaja(); if (e.key === "ArrowLeft") fotoCaja(-1); if (e.key === "ArrowRight") fotoCaja(1);
     return;
   }
-  if (vistaActual !== "mazo" || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
-  if (e.key === "ArrowRight") { e.preventDefault(); decidir("like"); }
-  else if (e.key === "ArrowLeft") { e.preventDefault(); decidir("dislike"); }
-  else if (e.key === "z" || e.key === "Z" || e.key === "Backspace") { e.preventDefault(); deshacer(); }
-  else if (e.key === " ") { const el = $("#pila .sw.arriba"); if (el) { e.preventDefault(); fotoSw(el, mazo[mi], 1); } }
+  if (vistaActual !== "mazo" || e.altKey || e.ctrlKey || e.metaKey || !$("#quien").hidden) return;
+  const t = e.target, enPila = t === document.body || t.id === "pila" || !!t.closest?.("#pila");
+  if (/INPUT|SELECT|TEXTAREA/.test(t.tagName) || t.closest?.("#filtros")) return;
+  if (e.key === "ArrowRight" && (enPila || t.closest?.("#mazo"))) { e.preventDefault(); decidir("like"); }
+  else if (e.key === "ArrowLeft" && (enPila || t.closest?.("#mazo"))) { e.preventDefault(); decidir("dislike"); }
+  else if ((e.key === "z" || e.key === "Z") && enPila) { e.preventDefault(); deshacer(); }
+  else if (e.key === " " && enPila) { const el = $("#pila .sw.arriba"); if (el) { e.preventDefault(); fotoSw(el, mazo[mi], 1); } }
 });
 
 /* ================= Mapa ================= */
-let mapa = null, capa = null;
-function pintarMapa() {
-  if (!window.L) { $("#mapa").textContent = "No se pudo cargar el mapa."; return; }
+let mapa = null, capa = null, cargandoL = null;
+const cargarLeaflet = () => cargandoL ||= new Promise((ok, mal) => {
+  const sc = document.createElement("script"); sc.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+  sc.crossOrigin = ""; sc.onload = ok; sc.onerror = () => { cargandoL = null; mal(); }; document.head.appendChild(sc);
+});
+function pintarMapa(ajustar) {
+  if (!window.L) {
+    $("#mapa").textContent = "Cargando el mapa…";
+    cargarLeaflet().then(() => { $("#mapa").textContent = ""; if (vistaActual === "mapa") pintarMapa(true); },
+      () => { $("#mapa").textContent = "No se pudo cargar el mapa. Revisa la conexión y vuelve a abrir esta vista."; });
+    return;
+  }
   if (!mapa) {
     mapa = L.map("mapa").setView([3.43, -76.52], 12);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19,
       attribution: "&copy; OpenStreetMap", referrerPolicy: "strict-origin-when-cross-origin" }).addTo(mapa);
+    const ley = L.control({ position: "bottomleft" });
+    ley.onAdd = () => {
+      const d = L.DomUtil.create("div", "leyenda-mapa");
+      d.innerHTML = [["var(--f0)", "0 a 3 días"], ["var(--f1)", "4 a 14 días"], ["var(--f2)", "15 a 30 días"], ["var(--f3)", "Más de 30 días"]]
+        .map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join("") +
+        `<span><i class="hueco"></i>Sin fecha</span><span><i class="grande"></i>Potente</span>`;
+      return d;
+    };
+    ley.addTo(mapa);
   }
   if (capa) capa.remove();
   capa = L.layerGroup().addTo(mapa);
   const raiz = getComputedStyle(document.documentElement);
   const puntos = lista.filter(a => a.lat && a.lon);
   puntos.forEach(a => {
+    const hueco = sinFecha(a) && !esPotente(a) && a._e !== "no_disponible";
     const color = a._e === "no_disponible" ? "#5d646c" : esPotente(a) ? "#0f5132" : raiz.getPropertyValue(colorFresco(a.dias, a.dias_cota).slice(4, -1)).trim();
-    L.circleMarker([a.lat, a.lon], { radius: esPotente(a) ? 11 : 8, weight: 2, color: "#fff", fillColor: color, fillOpacity: .95 })
+    L.circleMarker([a.lat, a.lon], { radius: esPotente(a) ? 12 : 10, weight: 2, color: hueco ? "#5d646c" : "#fff",
+      fillColor: hueco ? "#fff" : color, fillOpacity: hueco ? .7 : .95 })
       .bindPopup(`<div class="popup">${a.fotos[0] ? `<img src="${esc(a.fotos[0])}" referrerpolicy="no-referrer" alt="">` : ""}
         <b>${pesos(a.canon)}</b> · ${a.habitaciones} hab.${a.area_m2 ? " · " + Math.round(a.area_m2) + " m²" : ""}<br>
         ${esc(a.barrio || "")} · ${hace(a.dias, a.dias_cota)}${a.ubic_aprox ? " · ubicación aproximada" : ""}<br>
-        ${a.direccion ? esc(a.direccion) + "<br>" : ""}${(a.telefonos || []).length ? "Tel. " + esc(a.telefonos.join(" · ")) + "<br>" : ""}
+        ${a.direccion ? esc(a.direccion) + "<br>" : ""}${(a.telefonos || []).filter(t => telValido(t.replace(/\D/g, ""))).map(t => `<a href="tel:+57${t.replace(/\D/g, "")}">${esc(t)}</a>`).join(" · ")}${(a.telefonos || []).length ? "<br>" : ""}
         ${a._e ? `<span class="chip ${a._e === "pendiente" ? "pend" : "nodisp"}">${esc(quienEstado(a, true))}</span><br>` : ""}
         ${yo ? chipOtra(a) + "<br>" : ""}<a href="${esc(a.url)}" target="_blank" rel="noopener">Ver en ${esc(a.portal_nombre)}</a></div>`)
       .addTo(capa);
   });
   $("#conteo").textContent += ` · ${puntos.length} en el mapa`;
-  setTimeout(() => mapa.invalidateSize(), 50);
+  setTimeout(() => {
+    mapa.invalidateSize();
+    if (ajustar && puntos.length) {
+      // Con muchos puntos se ignora el 1 % mas extremo, para que un aviso aislado no aleje todo el mapa
+      const q = (v, f) => v[Math.min(v.length - 1, Math.floor(v.length * f))];
+      const la = puntos.map(a => a.lat).sort((x, y) => x - y), lo = puntos.map(a => a.lon).sort((x, y) => x - y);
+      const f = puntos.length > 50 ? 0.01 : 0;
+      mapa.fitBounds([[q(la, f), q(lo, f)], [q(la, 1 - f - 1e-9), q(lo, 1 - f - 1e-9)]], { padding: [30, 30], maxZoom: 15 });
+    }
+  }, 50);
 }
 
 /* ================= Vistas ================= */
@@ -1089,18 +1321,29 @@ function vista(cual) {
   $("#mas").hidden = true;
   $("#mapa").hidden = cual !== "mapa";
   $("#mazo").hidden = cual !== "mazo";
+  document.body.classList.toggle("en-mazo", cual === "mazo");
   pintar(true);
 }
+const medirBarra = () => document.documentElement.style.setProperty("--barra", $(".barra").offsetHeight + "px");
+new ResizeObserver(medirBarra).observe($(".barra"));
+function irAlMazo() {
+  const y = $("#mazo").getBoundingClientRect().top + scrollY - $(".barra").offsetHeight - 8;
+  scrollTo({ top: Math.max(0, y) });
+  $("#pila").focus({ preventScroll: true });
+}
 $("#v-tarjetas").onclick = () => vista("tarjetas");
-$("#v-mazo").onclick = () => vista("mazo");
+$("#v-mazo").onclick = () => { vista("mazo"); irAlMazo(); };
 $("#v-mapa").onclick = () => vista("mapa");
 
 /* ================= Arranque ================= */
 aplicar();
+restaurarFiltros();
 if (yo) $$(".persona .seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === yo));
-else $("#quien").hidden = false;
+else abrirQuien();
 estadoSync();
-vista(["tarjetas", "mazo", "mapa"].includes(localStorage.getItem("arriendos.vista")) ? localStorage.getItem("arriendos.vista") : "tarjetas");
+const vistaGuardada = localStorage.getItem("arriendos.vista") || (TACTIL ? "mazo" : "tarjetas");
+vista(["tarjetas", "mazo", "mapa"].includes(vistaGuardada) ? vistaGuardada : "tarjetas");
+if (yo && vistaActual === "mazo") requestAnimationFrame(irAlMazo);
 traer();
 enviar();
 </script>
