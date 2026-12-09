@@ -693,7 +693,8 @@ function cuandoFue(iso) {
 function textoBusqueda() {
   if (!BUSQ) return "La búsqueda automática todavía no ha corrido.";
   const fallas = Object.entries(BUSQ.por_fuente || {}).filter(([, v]) => v.estado === "falla").map(([p]) => nombre(p));
-  return `Última búsqueda: ${cuandoFue(BUSQ.fecha)} · ${BUSQ.nuevos ? plural(BUSQ.nuevos, "nuevo") : "nada nuevo"}` +
+  const n = BUSQ.en_pagina ?? BUSQ.nuevos;   // inmuebles nuevos que se ven, sin repetidos ni excluidos
+  return `Última búsqueda: ${cuandoFue(BUSQ.fecha)} · ${n ? plural(n, "nuevo") : "nada nuevo"}` +
     (fallas.length ? ` · sin respuesta de ${fallas.join(", ")}` : "");
 }
 const posterior = p => !!p && (!BUSQ || new Date(p.creado) > new Date(BUSQ.fecha));   // el pedido no esta reflejado en esta pagina

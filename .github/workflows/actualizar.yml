@@ -63,7 +63,7 @@ jobs:
           # Trae lo que se haya subido mientras buscaba y reconstruye la pagina encima
           git pull -q --rebase origin main
           python3 construir.py --hoy "$(TZ=America/Bogota date +%F)"
-          git add index.html
+          git add index.html actualizacion.json
           git commit -q --amend --no-edit
           git push -q origin HEAD:main
           sha=$(git rev-parse HEAD)
@@ -78,7 +78,7 @@ jobs:
         if: success() && steps.pedido.outputs.buscar == 'true'
         run: >
           python3 pedidos.py cerrar --ids "${{ steps.pedido.outputs.ids }}" --estado listo
-          --nuevos "${{ steps.buscar.outputs.nuevos || 0 }}"
+          --nuevos "$(python3 -c 'import json; b = json.load(open("actualizacion.json")); print(b.get("en_pagina", b["nuevos"]))')"
           --detalle "${{ steps.buscar.outputs.fallas && format('sin respuesta: {0}', steps.buscar.outputs.fallas) || '' }}"
 
       - name: Marcar el pedido con error

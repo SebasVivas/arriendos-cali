@@ -79,13 +79,13 @@ def correr(portal, archivo, trabajo, cache):
 
 
 def agregar(archivo, nuevos, hoy):
-    """Agrega al final los avisos que no estaban. Devuelve cuantos se agregaron."""
+    """Agrega al final los avisos que no estaban. Devuelve sus claves (portal:id, como en construir.py)."""
     ruta = DATOS / archivo
     texto = ruta.read_text(encoding="utf-8")
     avisos = json.loads(texto)
     claves = {(str(a.get("portal")), str(a.get("id"))) for a in avisos}
     urls = {a.get("url") for a in avisos if a.get("url")}
-    agregados = 0
+    agregados = []
     for a in nuevos:
         k = (str(a.get("portal")), str(a.get("id")))
         if k in claves or (a.get("url") and a["url"] in urls):
@@ -94,7 +94,7 @@ def agregar(archivo, nuevos, hoy):
         avisos.append(a)
         claves.add(k)
         urls.add(a.get("url"))
-        agregados += 1
+        agregados.append(f"{a['portal']}:{a.get('id') or a['url']}")
     if agregados:
         ruta.write_text(json.dumps(avisos, ensure_ascii=False, indent=sangria(texto)), encoding="utf-8")
     return agregados
@@ -117,14 +117,15 @@ def main():
     cache = Path(args.cache).resolve()
     cache.mkdir(parents=True, exist_ok=True)
 
-    resumen = {"fecha": ahora.isoformat(timespec="seconds"), "nuevos": 0, "por_fuente": {}}
+    resumen = {"fecha": ahora.isoformat(timespec="seconds"), "nuevos": 0, "por_fuente": {}, "claves": []}
     with tempfile.TemporaryDirectory(prefix="arriendos_") as tmp:
         trabajo = Path(tmp)
         for portal in portales:
             estado, nuevos, detalle = correr(portal, FUENTES[portal], trabajo, cache)
-            agregados = agregar(FUENTES[portal], nuevos, hoy) if nuevos else 0
-            resumen["por_fuente"][portal] = {"estado": estado, "nuevos": agregados, "detalle": detalle}
-            resumen["nuevos"] += agregados
+            agregados = agregar(FUENTES[portal], nuevos, hoy) if nuevos else []
+            resumen["por_fuente"][portal] = {"estado": estado, "nuevos": len(agregados), "detalle": detalle}
+            resumen["nuevos"] += len(agregados)
+            resumen["claves"] += agregados
 
     fallas = [p for p, v in resumen["por_fuente"].items() if v["estado"] == "falla"]
     resumen["duracion_min"] = round((datetime.now(COLOMBIA) - ahora).total_seconds() / 60, 1)

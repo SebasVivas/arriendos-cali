@@ -407,6 +407,14 @@ def main():
         del a["_fecha"]
     unicos.sort(key=lambda x: x["puntaje"], reverse=True)
 
+    # De lo que trajo la ultima busqueda, cuanto queda en la pagina como inmueble nuevo: sin los
+    # repetidos de otro portal, los que ya se conocian por otra fuente y los excluidos (oriente, estrato)
+    busqueda = json.loads(BUSQUEDA.read_text(encoding="utf-8")) if BUSQUEDA.exists() else None
+    if busqueda and "claves" in busqueda:
+        recientes = set(busqueda["claves"])
+        busqueda["en_pagina"] = sum(1 for a in unicos if a.get("descubierto") and recientes & set(a["claves"]))
+        BUSQUEDA.write_text(json.dumps(busqueda, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
     meta = {
         "corte": hoy.isoformat(),
         "corte_texto": fecha_larga(hoy),
@@ -415,7 +423,7 @@ def main():
         "por_fuente": dict(sorted(por_fuente.items(), key=lambda x: -x[1]["validos"])),
         "nombres_portal": NOMBRES_PORTAL,
         "vida_media": VIDA_MEDIA_DIAS,
-        "busqueda": json.loads(BUSQUEDA.read_text(encoding="utf-8")) if BUSQUEDA.exists() else None,
+        "busqueda": {k: v for k, v in busqueda.items() if k != "claves"} if busqueda else None,
         "nuevos": sum(1 for a in unicos if a.get("descubierto")),
     }
     datos_js = json.dumps({"meta": meta, "avisos": unicos}, ensure_ascii=False)
