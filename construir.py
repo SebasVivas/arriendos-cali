@@ -77,6 +77,28 @@ def normalizar(texto):
     return re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()
 
 
+# Celulares (3xx xxx xxxx), fijos de Cali (602 xxx xxxx) y numeros largos con separadores
+TELEFONO = re.compile(r"(?<!\d)(?:\+?57[\s.-]*)?(?:3\d{2}|60\d)[\s.-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2}(?!\d)")
+
+MINUSCULAS = {"de", "del", "la", "las", "los", "el", "y", "en"}
+
+
+def nombre_propio(texto):
+    """'la flora' / 'LA FLORA' / 'Valle Del Lili' -> 'La Flora', 'Valle del Lili'."""
+    if not texto:
+        return texto
+    t = re.sub(r"\s+", " ", str(texto)).strip()
+    salida = []
+    for i, w in enumerate(t.lower().split(" ")):
+        if i and w in MINUSCULAS:
+            salida.append(w)
+        elif re.fullmatch(r"[ivx]+", w) and i:
+            salida.append(w.upper())  # numerales romanos: Alfonso Lopez II
+        else:
+            salida.append(w[:1].upper() + w[1:])
+    return " ".join(salida)
+
+
 def limpiar(aviso, fuente_archivo):
     """Normaliza tipos y descarta lo que no cumple los criterios."""
     a = dict(aviso)
@@ -95,8 +117,10 @@ def limpiar(aviso, fuente_archivo):
     fotos = [f for f in (a.get("fotos") or []) if isinstance(f, str) and f.startswith("http")]
     a["fotos"] = list(dict.fromkeys(fotos))[:8]
     a.pop("telefono", None)  # la pagina es publica: no se republican telefonos
+    a["barrio"] = nombre_propio(a.get("barrio"))
+    a.pop("direccion", None)  # algunas traen torre y apartamento: no se republican
     desc = (a.get("descripcion") or "").strip()
-    a["descripcion"] = desc[:400]
+    a["descripcion"] = TELEFONO.sub("[teléfono en el aviso]", desc)[:400]
 
     if not a.get("url") or a["canon"] is None or a["habitaciones"] is None:
         return None, "sin url, canon o habitaciones"
@@ -117,7 +141,9 @@ def limpiar(aviso, fuente_archivo):
 
 def _cargar_oriente():
     datos = json.loads(ORIENTE.read_text(encoding="utf-8"))
-    return {normalizar(b): c for c, barrios in datos["comunas"].items() for b in barrios}
+    pares = [(normalizar(b), c) for c, barrios in datos["comunas"].items() for b in barrios]
+    pares.sort(key=lambda x: -len(x[0]))  # primero los nombres mas largos
+    return [(re.compile(r"(^| )" + re.escape(b) + r"( |$)"), b, c) for b, c in pares]
 
 
 BARRIOS_ORIENTE = None
@@ -129,14 +155,45 @@ def comuna_oriente(a):
     if BARRIOS_ORIENTE is None:
         BARRIOS_ORIENTE = _cargar_oriente()
     barrio = normalizar(a.get("barrio"))
-    barrio = re.sub(r"^(barrio|urbanizacion|urb) ", "", barrio)
-    if barrio in BARRIOS_ORIENTE:
-        return f"comuna {BARRIOS_ORIENTE[barrio]} ({a.get('barrio')})"
-    if normalizar(a.get("zona")) == "oriente":
-        return f"zona oriente segun el portal ({a.get('barrio')})"
-    if not barrio and a["lat"] and a["lon"] and a["lon"] > -76.500 and a["lat"] < 3.455:
-        return f"coordenadas {a['lat']:.4f}, {a['lon']:.4f}"
+    for patron, nombre, comuna in BARRIOS_ORIENTE:
+        if barrio and patron.search(barrio):
+            return f"comuna {comuna} ({a.get('barrio')})"
+    if not barrio and a["lat"] and a["lon"] and a["lon"] > -76.500 and 3.400 < a["lat"] < 3.455:
+        return f"coordenadas {a['lat']:.4f}, {a['lon']:.4f} ({a.get('barrio')})"
     return None
+
+
+def zona_por_coordenadas(lat, lon):
+    """Aproximacion gruesa, solo para el filtro de zona."""
+    if not lat or not lon or not (3.25 < lat < 3.56 and -76.62 < lon < -76.44):
+        return None
+    if lat >= 3.462:
+        return "norte"
+    if lon <= -76.548 and lat >= 3.40:
+        return "oeste"
+    if lat <= 3.425:
+        return "sur"
+    return "centro"
+
+
+def completar_zonas(avisos):
+    """Zona por barrio (la mas comun entre avisos que la traen); si no, por coordenadas."""
+    votos = {}
+    for a in avisos:
+        b, z = normalizar(a.get("barrio")), normalizar(a.get("zona"))
+        if b and z in ("norte", "sur", "oeste", "centro"):
+            votos.setdefault(b, {}).setdefault(z, 0)
+            votos[b][z] += 1
+    for a in avisos:
+        z = normalizar(a.get("zona"))
+        if z in ("norte", "sur", "oeste", "centro"):
+            a["zona"] = z
+            continue
+        b = normalizar(a.get("barrio"))
+        if b in votos:
+            a["zona"] = max(votos[b], key=votos[b].get)
+        else:
+            a["zona"] = zona_por_coordenadas(a["lat"], a["lon"])
 
 
 def distancia_m(a, b):
@@ -242,6 +299,8 @@ def main():
             avisos.append(a)
             ok += 1
         por_fuente[archivo.stem] = {"leidos": len(crudos), "validos": ok}
+
+    completar_zonas(avisos)
 
     # Duplicados entre portales
     grupos = []

@@ -4,3 +4,5 @@ __pycache__/
 .env
 ~$*
 Backups/
+# datos crudos de los portales: se quedan en local (traen telefonos y direcciones)
+datos/*.json

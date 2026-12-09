@@ -223,7 +223,7 @@ function colorFresco(d) {
 }
 
 const avisos = DATOS.avisos;
-avisos.forEach((a, i) => { a._rank = i + 1; a._busca = [a.barrio, a.zona, a.titulo, a.descripcion, a.direccion, a.inmobiliaria].join(" ").toLowerCase(); });
+avisos.forEach((a, i) => { a._rank = i + 1; a._busca = [a.barrio, a.zona, a.titulo, a.descripcion, a.inmobiliaria].join(" ").toLowerCase(); });
 
 // Cabecera
 $("#corte").textContent = DATOS.meta.corte_texto;
