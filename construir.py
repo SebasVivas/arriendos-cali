@@ -133,7 +133,7 @@ def limpiar(aviso, fuente_archivo):
     if a["administracion"] is not None and a["administracion"] > 1_500_000:
         a["administracion"] = None  # dato corrupto (precio repetido en admin)
     fotos = [f for f in (a.get("fotos") or []) if isinstance(f, str) and f.startswith("http")]
-    a["fotos"] = list(dict.fromkeys(fotos))[:8]
+    a["fotos"] = list(dict.fromkeys(fotos))
     a["barrio"] = nombre_propio(a.get("barrio"))
     # Los portales traen emojis en titulos y descripciones; la pagina no los muestra
     for campo in ("titulo", "descripcion"):
