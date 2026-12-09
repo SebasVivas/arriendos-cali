@@ -200,7 +200,8 @@
   </ul>
   <p>La ubicación del mapa es la que publica cada portal; algunos la redondean al sector, así que tómala como aproximada.</p>
   <p>La fecha es la de publicación que muestra el portal. Cuando solo hay fecha de actualización, se usa esa y se marca. En Facebook la fecha
-    es aproximada ("hace 3 días").</p>
+    es aproximada ("hace 3 días"); cuando Marketplace no la muestra pero el aviso aparece con su filtro "últimos 7 días" o "últimos 30 días",
+    se toma ese número de días como el peor caso.</p>
   <h3>Avisos por fuente</h3>
   <table id="tabla-fuentes"><thead><tr><th>Fuente</th><th>Leídos</th><th>Dentro del filtro</th></tr></thead><tbody></tbody></table>
   <h3>Lo que no está</h3>
@@ -226,7 +227,8 @@ const pesos = n => "$" + Math.round(n).toLocaleString("es-CO");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 
-function hace(d) {
+function hace(d, cota) {
+  if ((d === null || d === undefined) && cota) return `Últimos ${cota} días`;
   if (d === null || d === undefined) return "Sin fecha";
   if (d === 0) return "Hoy";
   if (d === 1) return "Ayer";
@@ -234,7 +236,8 @@ function hace(d) {
   const m = Math.round(d / 30);
   return `Hace ${m} meses`;
 }
-function colorFresco(d) {
+function colorFresco(d, cota) {
+  if ((d === null || d === undefined) && cota) d = cota;
   if (d === null || d === undefined) return "var(--f4)";
   if (d <= 3) return "var(--f0)";
   if (d <= 14) return "var(--f1)";
@@ -280,7 +283,7 @@ function filtrados() {
   const est = $("#f-estrato").value, estMin = parseInt(est), estDato = est.endsWith("d") || estMin > 3;
   let r = avisos.filter(a =>
     (!q || a._busca.includes(q)) &&
-    (!dias || (a.dias !== null && a.dias <= dias)) &&
+    (!dias || ((a.dias ?? a.dias_cota) !== null && (a.dias ?? a.dias_cota) <= dias)) &&
     (!zona || a.zona === zona) &&
     a.habitaciones >= hab &&
     (a.estrato ? a.estrato >= estMin : !estDato) &&
@@ -288,10 +291,10 @@ function filtrados() {
     (!fuente || a.portal === fuente || (a.tambien_en || []).some(t => t.portal === fuente)) &&
     (max >= 2600000 || a.total_mes <= max) &&
     a.total_mes >= min &&
-    (!soloFecha || a.dias !== null));
+    (!soloFecha || a.dias !== null || a.dias_cota));
   const orden = $("#f-orden").value;
   const sinf = 1e9;
-  if (orden === "reciente") r.sort((a, b) => (a.dias ?? sinf) - (b.dias ?? sinf) || b.puntaje - a.puntaje);
+  if (orden === "reciente") r.sort((a, b) => (a.dias ?? a.dias_cota ?? sinf) - (b.dias ?? b.dias_cota ?? sinf) || b.puntaje - a.puntaje);
   else if (orden === "barato") r.sort((a, b) => a.total_mes - b.total_mes);
   else if (orden === "area") r.sort((a, b) => (b.area_m2 || 0) - (a.area_m2 || 0));
   else r.sort((a, b) => b.puntaje - a.puntaje);
@@ -335,13 +338,14 @@ function tarjeta(a) {
   ].filter(Boolean).map(t => `<span class="dato">${t}</span>`).join("");
   const lugar = [a.barrio, a.zona ? cap(a.zona) : null].filter(Boolean).join(" · ") || "Barrio no informado";
   const tambien = (a.tambien_en || []).map(t => `<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.nombre)}</a>`).join(", ");
-  const fechaTxt = a.fecha_texto ? `${a.fecha_es_actualizacion ? "Actualizado" : "Publicado"} el ${a.fecha_texto}` : "El portal no muestra fecha";
+  const fechaTxt = a.fecha_texto ? `${a.fecha_es_actualizacion ? "Actualizado" : "Publicado"} el ${a.fecha_texto}`
+    : a.dias_cota ? `Publicado o renovado en los últimos ${a.dias_cota} días (filtro de Marketplace)` : "El portal no muestra fecha";
   const r = Math.round(60 * a.recencia), j = Math.round(40 * a.ajuste);
   return `<article class="tarjeta" data-id="${a._rank}">
     <div class="galeria" data-i="0" tabindex="0" aria-label="Fotos del aviso ${a._rank}">
       ${fotos.length ? `<img src="${esc(fotos[0])}" alt="${esc(tipo)} en ${esc(lugar)}" loading="lazy" referrerpolicy="no-referrer">` : ""}
       <div class="sinfoto" ${fotos.length ? "hidden" : ""}>Sin fotos disponibles.<br>Míralas en el aviso original.</div>
-      <div class="etiquetas"><span class="etq fresca" style="background:${colorFresco(a.dias)}">${hace(a.dias)}</span><span class="etq">${esc(tipo)}</span></div>
+      <div class="etiquetas"><span class="etq fresca" style="background:${colorFresco(a.dias, a.dias_cota)}">${hace(a.dias, a.dias_cota)}</span><span class="etq">${esc(tipo)}</span></div>
       <span class="puesto" title="Posición por puntaje">#${a._rank}</span>
       ${fotos.length > 1 ? `<button class="flecha izq" aria-label="Foto anterior">&#8249;</button><button class="flecha der" aria-label="Foto siguiente">&#8250;</button>` : ""}
       ${fotos.length ? `<span class="contador">1 / ${fotos.length}</span>` : ""}
@@ -439,10 +443,10 @@ function pintarMapa() {
   capa = L.layerGroup().addTo(mapa);
   const puntos = lista.filter(a => a.lat && a.lon && a.lat > 3.2 && a.lat < 3.6 && a.lon > -76.7 && a.lon < -76.4);
   puntos.forEach(a => {
-    L.circleMarker([a.lat, a.lon], { radius: 8, weight: 2, color: "#fff", fillColor: getComputedStyle(document.documentElement).getPropertyValue(colorFresco(a.dias).slice(4, -1)).trim(), fillOpacity: .95 })
+    L.circleMarker([a.lat, a.lon], { radius: 8, weight: 2, color: "#fff", fillColor: getComputedStyle(document.documentElement).getPropertyValue(colorFresco(a.dias, a.dias_cota).slice(4, -1)).trim(), fillOpacity: .95 })
       .bindPopup(`<div class="popup">${a.fotos[0] ? `<img src="${esc(a.fotos[0])}" referrerpolicy="no-referrer" alt="">` : ""}
         <b>${pesos(a.canon)}</b> · ${a.habitaciones} hab.${a.area_m2 ? " · " + Math.round(a.area_m2) + " m²" : ""}<br>
-        ${esc(a.barrio || "")} · ${hace(a.dias)}${a.ubic_aprox ? " · ubicación aproximada" : ""}<br>${a.direccion ? esc(a.direccion) + "<br>" : ""}${(a.telefonos || []).length ? "Tel. " + esc(a.telefonos.join(" · ")) + "<br>" : ""}<a href="${esc(a.url)}" target="_blank" rel="noopener">Ver en ${esc(a.portal_nombre)}</a></div>`)
+        ${esc(a.barrio || "")} · ${hace(a.dias, a.dias_cota)}${a.ubic_aprox ? " · ubicación aproximada" : ""}<br>${a.direccion ? esc(a.direccion) + "<br>" : ""}${(a.telefonos || []).length ? "Tel. " + esc(a.telefonos.join(" · ")) + "<br>" : ""}<a href="${esc(a.url)}" target="_blank" rel="noopener">Ver en ${esc(a.portal_nombre)}</a></div>`)
       .addTo(capa);
   });
   $("#conteo").textContent = `${lista.length} de ${avisos.length} inmuebles · ${puntos.length} con ubicación en el mapa`;

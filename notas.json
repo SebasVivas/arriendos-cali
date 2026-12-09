@@ -1,6 +1,7 @@
 [
   "Mercado Libre Inmuebles y Properati no se incluyeron: bloquean la consulta automatizada (piden verificación de navegador). Vale la pena revisarlos a mano.",
   "Tampoco se pudieron leer Mitula, Trovit, Nestoria, Encuentra24, Locanto, OLX, Inmopacífico ni Royal Inmuebles (bloqueo o sin respuesta). Arriendo.com quedó a medias: su servidor es muy lento y se revisaron 22 de 140 avisos.",
+  "Facebook Marketplace: los avisos van sin fotos (no se pudieron extraer) y casi ninguno muestra fecha exacta; se revisaron 121 de 339 candidatos. Las fotos están en el aviso original.",
   "Metrocuadrado y Punto Propiedad no muestran la fecha de publicación. Sus avisos que no aparecen en otro portal salen como \"sin fecha\" y quedan abajo en el orden por puntaje.",
   "Las fechas de Unisa pueden ser las de carga de fotos y no las de publicación.",
   "Casi ningún aviso informa la administración por separado. Cuando dice \"Administración no informada\", el total mensual puede ser mayor que el canon.",

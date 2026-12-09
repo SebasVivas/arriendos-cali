@@ -174,6 +174,8 @@ def comuna_oriente(a):
     for patron, nombre, comuna in BARRIOS_ORIENTE:
         if barrio and patron.search(barrio):
             return f"comuna {comuna} ({a.get('barrio')})"
+    if not barrio and normalizar(a.get("zona")) == "oriente":
+        return "zona oriente segun la fuente (aviso sin barrio)"
     if not barrio and a["lat"] and a["lon"] and a["lon"] > -76.500 and 3.400 < a["lat"] < 3.455:
         return f"coordenadas {a['lat']:.4f}, {a['lon']:.4f} ({a.get('barrio')})"
     return None
@@ -296,11 +298,17 @@ def escala(valor, bajo, alto):
 
 def puntuar(a, hoy):
     # Recencia: decae a la mitad cada VIDA_MEDIA_DIAS. Sin fecha = 0.
+    # Si solo se sabe "publicado en los ultimos N dias" (filtro de Marketplace), se usa N: el peor caso.
+    a["dias_cota"] = None
     if a["_fecha"] is not None:
         dias = max(0, (hoy - a["_fecha"]).days)
         recencia = 0.5 ** (dias / VIDA_MEDIA_DIAS)
     else:
         dias, recencia = None, 0.0
+        m = re.search(r"[uú]ltimos (\d+) d[ií]as", a.get("fecha_fuente") or "")
+        if m:
+            a["dias_cota"] = int(m.group(1))
+            recencia = 0.5 ** (a["dias_cota"] / VIDA_MEDIA_DIAS)
 
     # Ajuste: total mensual, habitaciones, banos, area. Lo que falta vale 0,5.
     admin = 0 if a.get("admin_incluida") else (a["administracion"] or 0)
