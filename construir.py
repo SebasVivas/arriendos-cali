@@ -128,6 +128,8 @@ def limpiar(aviso, fuente_archivo):
     a["area_m2"] = a_numero(a.get("area_m2"))
     a["lat"] = a_numero(a.get("lat"))
     a["lon"] = a_numero(a.get("lon"))
+    if a["area_m2"] is not None and a["area_m2"] > 600:
+        a["area_m2"] = None  # dato mal leido: ningun inmueble de este canon mide eso (hubo un 2025, un ano)
     if a["administracion"] is not None and a["administracion"] > 1_500_000:
         a["administracion"] = None  # dato corrupto (precio repetido en admin)
     fotos = [f for f in (a.get("fotos") or []) if isinstance(f, str) and f.startswith("http")]
