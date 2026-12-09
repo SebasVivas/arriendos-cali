@@ -57,7 +57,7 @@ def decidir(evento, cron):
     (sin pedido que cerrar) y la revision de cada 10 minutos simplemente no busca."""
     try:
         # Un pedido que quedo 'buscando' por una corrida que murio se cierra como error
-        limite = (datetime.now(timezone.utc) - timedelta(minutes=MINUTOS_COLGADO)).isoformat(timespec="seconds")
+        limite = (datetime.now(timezone.utc) - timedelta(minutes=MINUTOS_COLGADO)).strftime("%Y-%m-%dT%H:%M:%SZ")   # sin "+": en la URL se leeria como espacio
         api("PATCH", f"pedidos?estado=eq.buscando&creado=lt.{limite}",
             {"estado": "error", "detalle": "la busqueda no termino", "terminado": ahora()}, prefer="return=minimal")
     except RuntimeError as e:
