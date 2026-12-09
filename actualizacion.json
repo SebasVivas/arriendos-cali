@@ -1,0 +1,27 @@
+{
+ "fecha": "2026-12-09T09:45:44-05:00",
+ "nuevos": 42,
+ "por_fuente": {
+  "fincaraiz": {
+   "estado": "ok",
+   "nuevos": 2,
+   "detalle": ""
+  },
+  "metrocuadrado": {
+   "estado": "ok",
+   "nuevos": 2,
+   "detalle": ""
+  },
+  "ciencuadras": {
+   "estado": "ok",
+   "nuevos": 11,
+   "detalle": ""
+  },
+  "inmobiliarias": {
+   "estado": "ok",
+   "nuevos": 27,
+   "detalle": ""
+  }
+ },
+ "duracion_min": 7.0
+}
