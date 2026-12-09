@@ -1,0 +1,16 @@
+name: Probar acceso a portales
+
+# Diagnostico: dice que portales responden a descargas desde los servidores de GitHub.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 recolectores/probar_acceso.py
