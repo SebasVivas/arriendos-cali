@@ -86,6 +86,9 @@
   .boton:hover { background: #18523f; }
   .tambien { font-size: 13px; color: var(--suave); }
   .fecha { font-size: 12px; color: var(--suave); }
+  .dir { font-size: 13px; color: var(--tinta); }
+  .tels { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tels a { text-decoration: none; }
 
   #mapa { height: calc(100vh - 150px); min-height: 480px; border-radius: var(--radio); border: 1px solid var(--linea); margin: 10px 0 40px; }
   .popup img { width: 220px; height: 150px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 6px; }
@@ -223,7 +226,7 @@ function colorFresco(d) {
 }
 
 const avisos = DATOS.avisos;
-avisos.forEach((a, i) => { a._rank = i + 1; a._busca = [a.barrio, a.zona, a.titulo, a.descripcion, a.inmobiliaria].join(" ").toLowerCase(); });
+avisos.forEach((a, i) => { a._rank = i + 1; a._busca = [a.barrio, a.zona, a.titulo, a.descripcion, a.direccion, a.inmobiliaria, (a.telefonos || []).join(" ")].join(" ").toLowerCase(); });
 
 // Cabecera
 $("#corte").textContent = DATOS.meta.corte_texto;
@@ -307,7 +310,7 @@ function tarjeta(a) {
       <div class="precio">${pesos(a.canon)} <small>canon mensual</small></div>
       <div class="admin">${admin}</div>
       <div class="datos">${datos}</div>
-      <p class="lugar">${esc(lugar)}</p>
+      <p class="lugar">${esc(lugar)}${a.direccion ? `<br><span class="dir">${esc(a.direccion)}</span>` : ""}</p>
       ${a.titulo ? `<p class="titulo">${esc(a.titulo)}</p>` : ""}
       ${a.descripcion ? `<p class="desc">${esc(a.descripcion)}</p>` : ""}
       <div class="pie">
@@ -316,6 +319,7 @@ function tarjeta(a) {
           <span class="medidor"><i class="r" style="width:${r}%"></i><i class="a" style="width:${j}%"></i></span>
         </div>
         <div class="fecha">${fechaTxt}${a.inmobiliaria ? " · " + esc(a.inmobiliaria) : ""}</div>
+        ${(a.telefonos || []).length ? `<div class="tels">${a.telefonos.map(t => `<a href="tel:+57${t.replace(/\D/g, "")}">${esc(t)}</a>`).join(" · ")}</div>` : ""}
         <div class="enlaces"><a class="boton" href="${esc(a.url)}" target="_blank" rel="noopener">Ver en ${esc(a.portal_nombre)}</a>
           ${tambien ? `<span class="tambien">También en ${tambien}</span>` : ""}</div>
       </div>
@@ -391,7 +395,7 @@ function pintarMapa() {
     L.circleMarker([a.lat, a.lon], { radius: 8, weight: 2, color: "#fff", fillColor: getComputedStyle(document.documentElement).getPropertyValue(colorFresco(a.dias).slice(4, -1)).trim(), fillOpacity: .95 })
       .bindPopup(`<div class="popup">${a.fotos[0] ? `<img src="${esc(a.fotos[0])}" referrerpolicy="no-referrer" alt="">` : ""}
         <b>${pesos(a.canon)}</b> · ${a.habitaciones} hab.${a.area_m2 ? " · " + Math.round(a.area_m2) + " m²" : ""}<br>
-        ${esc(a.barrio || "")} · ${hace(a.dias)}<br><a href="${esc(a.url)}" target="_blank" rel="noopener">Ver en ${esc(a.portal_nombre)}</a></div>`)
+        ${esc(a.barrio || "")} · ${hace(a.dias)}<br>${a.direccion ? esc(a.direccion) + "<br>" : ""}${(a.telefonos || []).length ? "Tel. " + esc(a.telefonos.join(" · ")) + "<br>" : ""}<a href="${esc(a.url)}" target="_blank" rel="noopener">Ver en ${esc(a.portal_nombre)}</a></div>`)
       .addTo(capa);
   });
   $("#conteo").textContent = `${lista.length} de ${avisos.length} inmuebles · ${puntos.length} con ubicación en el mapa`;

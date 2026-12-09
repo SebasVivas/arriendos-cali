@@ -80,6 +80,11 @@ def normalizar(texto):
 # Celulares (3xx xxx xxxx), fijos de Cali (602 xxx xxxx) y numeros largos con separadores
 TELEFONO = re.compile(r"(?<!\d)(?:\+?57[\s.-]*)?(?:3\d{2}|60\d)[\s.-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2}(?!\d)")
 
+def formato_tel(t):
+    d = re.sub(r"\D", "", str(t))[-10:]
+    return f"{d[:3]} {d[3:6]} {d[6:]}" if len(d) == 10 else str(t).strip()
+
+
 MINUSCULAS = {"de", "del", "la", "las", "los", "el", "y", "en"}
 
 
@@ -116,11 +121,14 @@ def limpiar(aviso, fuente_archivo):
         a["administracion"] = None  # dato corrupto (precio repetido en admin)
     fotos = [f for f in (a.get("fotos") or []) if isinstance(f, str) and f.startswith("http")]
     a["fotos"] = list(dict.fromkeys(fotos))[:8]
-    a.pop("telefono", None)  # la pagina es publica: no se republican telefonos
     a["barrio"] = nombre_propio(a.get("barrio"))
-    a.pop("direccion", None)  # algunas traen torre y apartamento: no se republican
     desc = (a.get("descripcion") or "").strip()
-    a["descripcion"] = TELEFONO.sub("[teléfono en el aviso]", desc)[:400]
+    a["descripcion"] = desc[:400]
+    # Telefono: el del portal; si no hay, los que el anunciante escribio en la descripcion
+    tels = [a["telefono"]] if a.get("telefono") else []
+    tels += [re.sub(r"\D", "", t)[-10:] for t in TELEFONO.findall(desc)]
+    a["telefonos"] = list(dict.fromkeys(formato_tel(t) for t in tels if t))[:3]
+    a.pop("telefono", None)
 
     if not a.get("url") or a["canon"] is None or a["habitaciones"] is None:
         return None, "sin url, canon o habitaciones"
@@ -231,9 +239,10 @@ def fusionar(grupo):
     base["tambien_en"] = [{"portal": g["portal"], "url": g["url"]} for g in grupo[1:]]
     for g in grupo[1:]:
         for campo in ("administracion", "banos", "area_m2", "parqueaderos", "estrato",
-                      "barrio", "zona", "lat", "lon", "inmobiliaria", "descripcion"):
+                      "barrio", "zona", "lat", "lon", "inmobiliaria", "descripcion", "direccion"):
             if base.get(campo) in (None, "") and g.get(campo) not in (None, ""):
                 base[campo] = g[campo]
+        base["telefonos"] = list(dict.fromkeys(base["telefonos"] + g["telefonos"]))[:3]
         if len(g["fotos"]) > len(base["fotos"]):
             base["fotos"] = g["fotos"]
     return base
