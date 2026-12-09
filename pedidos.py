@@ -1,12 +1,14 @@
 """Pedidos de busqueda de avisos nuevos, guardados en Supabase (tabla pedidos).
 
-El boton "Buscar nuevos" de la pagina crea un pedido en estado 'pendiente'. GitHub
-Actions revisa cada 10 minutos: si hay pedidos pendientes (o es la busqueda diaria o
-una corrida manual), los pasa a 'buscando', corre actualizar.py y al final los cierra
-como 'listo' o 'error'. Usa la misma clave publica de la pagina (supabase.json).
+El boton "Buscar nuevos" de la pagina crea un pedido en estado 'pendiente'. Un trigger en
+Supabase lanza al instante este proceso en GitHub Actions (workflow_dispatch); la revision
+programada cada 10 minutos queda de respaldo. Si hay pedidos pendientes (o es la busqueda
+diaria o una corrida manual), los pasa a 'buscando', corre actualizar.py y al final los
+cierra como 'listo' o 'error'. Usa la misma clave publica de la pagina (supabase.json).
 
 Uso:
     python3 pedidos.py decidir --evento schedule --cron "7 11 * * *"
+    python3 pedidos.py decidir --evento workflow_dispatch --origen boton
     python3 pedidos.py cerrar --ids 4,5 --estado listo --nuevos 7
 """
 import argparse
@@ -52,7 +54,7 @@ def escribir_salida(**kv):
             f.write(linea)
 
 
-def decidir(evento, cron):
+def decidir(evento, cron, origen_pedido=""):
     """Nunca hace fallar la corrida: si Supabase no responde, la busqueda diaria o manual igual corre
     (sin pedido que cerrar) y la revision de cada 10 minutos simplemente no busca."""
     try:
@@ -63,7 +65,23 @@ def decidir(evento, cron):
     except RuntimeError as e:
         print(f"aviso: {e}", file=sys.stderr)
 
-    if evento == "workflow_dispatch" or (evento == "schedule" and cron == CRON_DIARIO):
+    pendientes = []
+    try:
+        pendientes = api("GET", "pedidos?estado=eq.pendiente&select=id&order=id")
+    except RuntimeError as e:
+        print(f"aviso: no se pudieron leer los pedidos: {e}", file=sys.stderr)
+
+    # Si hay pedidos esperando, se atienden esos. Un disparo del boton sin pedidos pendientes (otro
+    # clic que ya atendio una corrida anterior) no vuelve a buscar.
+    a_mano = evento == "workflow_dispatch" and origen_pedido != "boton"
+    if pendientes or a_mano or (evento == "schedule" and cron == CRON_DIARIO):
+        if pendientes:
+            ids = ",".join(str(p["id"]) for p in pendientes)
+            try:
+                api("PATCH", f"pedidos?id=in.({ids})", {"estado": "buscando"}, prefer="return=minimal")
+            except RuntimeError as e:
+                print(f"aviso: {e}", file=sys.stderr)
+            return escribir_salida(buscar="true", ids=ids, origen="boton")
         origen = "manual" if evento == "workflow_dispatch" else "diario"
         try:
             ids = str(api("POST", "pedidos", {"origen": origen, "estado": "buscando", "persona": None})[0]["id"])
@@ -72,19 +90,7 @@ def decidir(evento, cron):
             ids = ""
         return escribir_salida(buscar="true", ids=ids, origen=origen)
 
-    try:
-        pendientes = api("GET", "pedidos?estado=eq.pendiente&select=id&order=id")
-    except RuntimeError as e:
-        print(f"aviso: no se pudieron leer los pedidos: {e}", file=sys.stderr)
-        return escribir_salida(buscar="false", ids="", origen="")
-    if not pendientes:
-        return escribir_salida(buscar="false", ids="", origen="")
-    ids = ",".join(str(p["id"]) for p in pendientes)
-    try:
-        api("PATCH", f"pedidos?id=in.({ids})", {"estado": "buscando"}, prefer="return=minimal")
-    except RuntimeError as e:
-        print(f"aviso: {e}", file=sys.stderr)
-    escribir_salida(buscar="true", ids=ids, origen="boton")
+    escribir_salida(buscar="false", ids="", origen="")
 
 
 def cerrar(ids, estado, nuevos, detalle):
@@ -106,6 +112,7 @@ def main():
     d = sub.add_parser("decidir")
     d.add_argument("--evento", required=True)
     d.add_argument("--cron", default="")
+    d.add_argument("--origen", default="", help="'boton' cuando lo lanza el trigger de Supabase")
     c = sub.add_parser("cerrar")
     c.add_argument("--ids", default="")
     c.add_argument("--estado", choices=["listo", "error"], required=True)
@@ -113,7 +120,7 @@ def main():
     c.add_argument("--detalle", default="")
     a = ap.parse_args()
     if a.accion == "decidir":
-        decidir(a.evento, a.cron)
+        decidir(a.evento, a.cron, a.origen)
     else:
         cerrar(a.ids, a.estado, a.nuevos, a.detalle)
 

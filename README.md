@@ -12,7 +12,11 @@ La búsqueda de avisos nuevos corre sola en GitHub Actions (`.github/workflows/a
 
 - Todos los días a las 6:07 a. m., hora de Colombia.
 - Cuando alguien presiona "Buscar nuevos" en la página: queda un pedido en Supabase (tabla `pedidos`)
-  y el proceso, que revisa cada 10 minutos, lo toma. Los nuevos llegan en unos 20 a 30 minutos.
+  y el trigger `pedidos_lanzar` lanza el proceso al instante; los nuevos llegan en unos 10 minutos.
+  El trigger usa el secreto `github_token` de la bóveda (Vault) de Supabase: un token de GitHub de grano
+  fino, solo para este repositorio y con permiso Actions de lectura y escritura. Vence cada año; al
+  renovarlo, se cambia el valor del secreto. Si falta o venció, la revisión programada cada 10 minutos
+  toma el pedido, aunque GitHub suele retrasarla.
 - A mano, desde la pestaña Actions del repositorio ("Run workflow").
 
 `actualizar.py` corre `recolectores/<portal>/nuevos.py` de cada portal: baja el listado fresco, abre solo

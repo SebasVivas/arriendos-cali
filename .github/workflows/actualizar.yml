@@ -2,14 +2,20 @@ name: Buscar avisos nuevos
 
 # Busca avisos nuevos en los portales y los agrega a la pagina sin tocar los que ya estan.
 # - Todos los dias a las 6:07 a. m. (hora de Colombia).
-# - Cuando alguien presiona "Buscar nuevos" en la pagina: queda un pedido en Supabase y
-#   esta revision, cada 10 minutos, lo toma.
+# - Cuando alguien presiona "Buscar nuevos" en la pagina: queda un pedido en Supabase y un
+#   trigger alla lanza este proceso al instante (origen: boton). La revision cada 10 minutos
+#   queda de respaldo por si el disparo falla.
 # - A mano, desde la pestana Actions ("Run workflow").
 on:
   schedule:
     - cron: "7 11 * * *"
     - cron: "*/10 * * * *"
   workflow_dispatch:
+    inputs:
+      origen:
+        description: "Quien lo lanza (boton = trigger de Supabase)"
+        required: false
+        default: manual
 
 permissions:
   contents: write
@@ -28,7 +34,7 @@ jobs:
 
       - name: Hay algo que buscar
         id: pedido
-        run: python3 pedidos.py decidir --evento "${{ github.event_name }}" --cron "${{ github.event.schedule }}"
+        run: python3 pedidos.py decidir --evento "${{ github.event_name }}" --cron "${{ github.event.schedule }}" --origen "${{ inputs.origen }}"
 
       - name: Recuperar fichas ya descargadas
         if: steps.pedido.outputs.buscar == 'true'

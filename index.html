@@ -679,7 +679,7 @@ function estadoSync() {
   else el.textContent = ultimaSync ? "Votos al día" : "Conectando…";
 }
 /* ================= Buscar avisos nuevos ================= */
-// El boton deja un pedido en Supabase; GitHub Actions lo toma (revisa cada 10 min), busca en los
+// El boton deja un pedido en Supabase; un trigger alla lanza GitHub Actions al instante, que busca en los
 // portales, agrega solo lo nuevo y vuelve a publicar la pagina. Tambien corre solo cada manana.
 const BUSQ = DATOS.meta.busqueda;   // la ultima busqueda que ya esta incluida en esta pagina (o null)
 let pedido = null, pidiendo = false;
@@ -707,8 +707,8 @@ function pintarBusqueda() {
     b.textContent = "Buscando…"; b.disabled = true; b.dataset.accion = "";
     const quien = pedido.persona ? ` por ${NOM[pedido.persona] || pedido.persona}` : "";
     el.textContent = pedido.estado === "pendiente"
-      ? `Búsqueda pedida${quien}. Arranca en unos minutos y los nuevos llegan en unos 20 a 30; puedes cerrar la página.`
-      : "Buscando avisos nuevos en los portales. Los nuevos llegan en unos 20 minutos; puedes cerrar la página.";
+      ? `Búsqueda pedida${quien}. Arranca en un momento y los nuevos llegan en unos 10 minutos; puedes cerrar la página.`
+      : "Buscando avisos nuevos en los portales. Los nuevos llegan en unos 10 minutos; puedes cerrar la página.";
   } else if (pedido && pedido.estado === "listo" && posterior(pedido)) {
     b.textContent = pedido.nuevos ? "Ver los nuevos" : "Recargar"; b.disabled = false; b.dataset.accion = "recargar";
     el.textContent = pedido.nuevos ? `La búsqueda terminó: ${`${pedido.nuevos} aviso${pedido.nuevos === 1 ? "" : "s"} nuevo${pedido.nuevos === 1 ? "" : "s"}`}.` : "La búsqueda terminó sin avisos nuevos.";
@@ -739,7 +739,7 @@ $("#b-buscar").addEventListener("click", async () => {
     const [p] = await sb("pedidos", { method: "POST", headers: { Prefer: "return=representation" },
       body: JSON.stringify([{ persona: yo || null, origen: "boton" }]) });
     pedido = p;
-    toast("Búsqueda pedida. Los nuevos aparecen en la pestaña Nuevos en unos 20 a 30 minutos.");
+    toast("Búsqueda pedida. Los nuevos aparecen en la pestaña Nuevos en unos 10 minutos.");
   } catch (e) { console.warn("No se pudo pedir la búsqueda:", e); toast("No se pudo pedir la búsqueda. Revisa la conexión e intenta de nuevo."); }
   finally { pidiendo = false; pintarBusqueda(); }
 });
