@@ -36,6 +36,14 @@ NOMBRES_PORTAL = {
     "fincaraiz": "Fincaraíz", "metrocuadrado": "Metrocuadrado",
     "ciencuadras": "Ciencuadras", "facebook": "Facebook Marketplace",
     "mercadolibre": "Mercado Libre", "properati": "Properati",
+    "fincaraiz.elpais.com.co": "El País Clasificados", "puntopropiedad.com": "Punto Propiedad",
+    "bienco.com.co": "Bienco", "unisa.com.co": "Unisa", "aycinmobiliarios.com": "A&C Inmobiliarios",
+    "inmobiliariacgv.com": "Inmobiliaria CGV", "arriendo.com": "Arriendo.com",
+    "inhousebienesraices.com.co": "InHouse Bienes Raíces", "rentainmobiliaria.com.co": "Renta Inmobiliaria",
+    "daesainmobiliaria.com": "Daesa Inmobiliaria", "gerenciainmobiliariacali.com": "Gerencia Inmobiliaria Cali",
+    "ftinmobiliaria.com": "FT Inmobiliaria", "heredadinmobiliaria.com": "Heredad Inmobiliaria",
+    "hminmobiliaria.com": "HM Inmobiliaria", "masterhouseinmobiliaria.com": "Master House",
+    "sejnauiasociados.com": "Sejnaui Asociados",
 }
 
 
@@ -205,8 +213,8 @@ def completar_zonas(avisos):
 
 
 def distancia_m(a, b):
-    if None in (a["lat"], a["lon"], b["lat"], b["lon"]):
-        return None
+    if None in (a["lat"], a["lon"], b["lat"], b["lon"]) or a.get("ubic_aprox") or b.get("ubic_aprox"):
+        return None  # la ubicacion aproximada (centro del barrio) no sirve para cruzar
     dy = (a["lat"] - b["lat"]) * 111_000
     dx = (a["lon"] - b["lon"]) * 111_000 * math.cos(math.radians(a["lat"]))
     return math.hypot(dx, dy)
@@ -225,11 +233,20 @@ def mismo_inmueble(a, b):
             return False
     else:
         return False  # sin area en ambos no hay como confirmar
+    ca, cb = codigo_web(a), codigo_web(b)
+    if ca and cb:
+        return ca == cb
     d = distancia_m(a, b)
     if d is not None:
         return d < 300
     ba, bb = normalizar(a.get("barrio")), normalizar(b.get("barrio"))
-    return bool(ba) and ba == bb
+    return bool(ba) and bool(bb) and (ba == bb or ba in bb or bb in ba)
+
+
+def codigo_web(a):
+    """Codigo de referencia que algunas inmobiliarias (Bienco) repiten en todos los portales."""
+    m = re.search(r"c[oó]digo\s*web\s*:?\s*(\d{5,7})", a.get("descripcion") or "", re.I)
+    return m.group(1) if m else None
 
 
 def fusionar(grupo):
@@ -239,13 +256,38 @@ def fusionar(grupo):
     base["tambien_en"] = [{"portal": g["portal"], "url": g["url"]} for g in grupo[1:]]
     for g in grupo[1:]:
         for campo in ("administracion", "banos", "area_m2", "parqueaderos", "estrato",
-                      "barrio", "zona", "lat", "lon", "inmobiliaria", "descripcion", "direccion"):
+                      "barrio", "zona", "inmobiliaria", "descripcion", "direccion"):
             if base.get(campo) in (None, "") and g.get(campo) not in (None, ""):
                 base[campo] = g[campo]
         base["telefonos"] = list(dict.fromkeys(base["telefonos"] + g["telefonos"]))[:3]
+        if base.get("ubic_aprox") and g.get("lat") and not g.get("ubic_aprox"):
+            base["lat"], base["lon"], base["ubic_aprox"] = g["lat"], g["lon"], False
         if len(g["fotos"]) > len(base["fotos"]):
             base["fotos"] = g["fotos"]
     return base
+
+
+def en_cali(lat, lon):
+    return bool(lat and lon) and 3.25 < lat < 3.56 and -76.62 < lon < -76.44
+
+
+def ubicar_por_barrio(avisos):
+    """Sin coordenadas: se usa la mediana de los avisos del mismo barrio (marcado como aproximado)."""
+    puntos = {}
+    for a in avisos:
+        if en_cali(a["lat"], a["lon"]):
+            puntos.setdefault(normalizar(a.get("barrio")), []).append((a["lat"], a["lon"]))
+        else:
+            a["lat"] = a["lon"] = None
+    for a in avisos:
+        a["ubic_aprox"] = False
+        if a["lat"] is not None:
+            continue
+        pts = puntos.get(normalizar(a.get("barrio")))
+        if pts and len(pts) >= 2:
+            lats, lons = sorted(p[0] for p in pts), sorted(p[1] for p in pts)
+            a["lat"], a["lon"] = lats[len(lats) // 2], lons[len(lons) // 2]
+            a["ubic_aprox"] = True
 
 
 def escala(valor, bajo, alto):
@@ -307,9 +349,14 @@ def main():
             a["fecha_es_actualizacion"] = not a_fecha(a.get("fecha_publicacion")) and a["_fecha"] is not None
             avisos.append(a)
             ok += 1
-        por_fuente[archivo.stem] = {"leidos": len(crudos), "validos": ok}
+        for crudo in crudos:
+            pf = por_fuente.setdefault(crudo.get("portal") or archivo.stem, {"leidos": 0, "validos": 0})
+            pf["leidos"] += 1
+        for a in avisos[len(avisos) - ok:]:
+            por_fuente[a["portal"]]["validos"] += 1
 
     completar_zonas(avisos)
+    ubicar_por_barrio(avisos)
 
     # Duplicados entre portales
     grupos = []
@@ -337,7 +384,7 @@ def main():
         "corte_texto": fecha_larga(hoy),
         "total": len(unicos),
         "duplicados_fusionados": len(avisos) - len(unicos),
-        "por_fuente": por_fuente,
+        "por_fuente": dict(sorted(por_fuente.items(), key=lambda x: -x[1]["validos"])),
         "nombres_portal": NOMBRES_PORTAL,
         "vida_media": VIDA_MEDIA_DIAS,
     }
@@ -351,7 +398,7 @@ def main():
     SALIDA.write_text(html, encoding="utf-8")
 
     print(f"Corte: {fecha_larga(hoy)}")
-    for f, v in por_fuente.items():
+    for f, v in sorted(por_fuente.items(), key=lambda x: -x[1]["validos"]):
         print(f"  {f:16s} leidos {v['leidos']:4d}  validos {v['validos']:4d}")
     print(f"Validos: {len(avisos)}  duplicados fusionados: {len(avisos) - len(unicos)}  unicos: {len(unicos)}")
     print(f"Con fecha: {sum(1 for a in unicos if a['fecha'])}")

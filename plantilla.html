@@ -87,6 +87,20 @@
   .tambien { font-size: 13px; color: var(--suave); }
   .fecha { font-size: 12px; color: var(--suave); }
   .dir { font-size: 13px; color: var(--tinta); }
+  .minimapa { position: relative; display: block; height: 140px; border-radius: 10px; overflow: hidden; background: #e8e6e1;
+    border: 1px solid var(--linea); }
+  .minimapa .capa { position: absolute; width: 768px; height: 512px; display: grid; grid-template-columns: repeat(3, 256px); }
+  .minimapa .capa img { width: 256px; height: 256px; display: block; }
+  .minimapa .pin { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
+    background: var(--acento); border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(31,102,80,.22), 0 2px 6px rgba(0,0,0,.3); }
+  .minimapa .ir { position: absolute; right: 8px; bottom: 8px; background: rgba(255,255,255,.95); color: var(--tinta); font-size: 12px;
+    font-weight: 600; padding: 3px 9px; border-radius: 20px; text-decoration: none; }
+  .minimapa .creditos { position: absolute; left: 6px; bottom: 4px; font-size: 9px; color: #555; background: rgba(255,255,255,.7); padding: 0 4px; border-radius: 3px; }
+  .minimapa:hover .ir { background: var(--acento); color: #fff; }
+  .minimapa .pin.aprox { width: 70px; height: 70px; margin: -35px 0 0 -35px; background: rgba(31,102,80,.18); border: 2px dashed var(--acento); box-shadow: none; }
+  .minimapa .aviso-aprox { position: absolute; left: 8px; top: 8px; background: rgba(255,255,255,.95); font-size: 12px; padding: 2px 8px; border-radius: 20px; color: var(--tinta); }
+  .sinubic { display: block; font-size: 13px; padding: 10px 12px; border: 1px dashed var(--linea); border-radius: 10px; color: var(--suave); text-decoration: none; }
+  .sinubic:hover { color: var(--acento); border-color: var(--acento); }
   .tels { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .tels a { text-decoration: none; }
 
@@ -151,6 +165,8 @@
     <div class="campo"><label for="f-tipo">Tipo</label>
       <select id="f-tipo"><option value="">Casa o apartamento</option><option value="apartamento">Apartamento</option><option value="casa">Casa</option></select></div>
     <div class="campo"><label for="f-fuente">Fuente</label><select id="f-fuente"><option value="">Todas</option></select></div>
+    <div class="campo"><label for="f-min">Total mensual mín. <span class="rango-valor" id="f-min-v"></span></label>
+      <input type="range" id="f-min" min="1200000" max="2600000" step="50000" value="1200000"></div>
     <div class="campo"><label for="f-max">Total mensual máx. <span class="rango-valor" id="f-max-v"></span></label>
       <input type="range" id="f-max" min="1200000" max="2600000" step="50000" value="2600000"></div>
     <label class="chk"><input type="checkbox" id="f-fecha"> Solo con fecha</label>
@@ -182,6 +198,7 @@
     <li><b>Ajuste, 40 %.</b> Total mensual (canon + administración) frente al tope de $2.000.000, habitaciones, baños y área.
       Lo que el aviso no informa cuenta como un valor medio.</li>
   </ul>
+  <p>La ubicación del mapa es la que publica cada portal; algunos la redondean al sector, así que tómala como aproximada.</p>
   <p>La fecha es la de publicación que muestra el portal. Cuando solo hay fecha de actualización, se usa esa y se marca. En Facebook la fecha
     es aproximada ("hace 3 días").</p>
   <h3>Avisos por fuente</h3>
@@ -254,11 +271,11 @@ $("#tabla-fuentes tbody").innerHTML = Object.entries(DATOS.meta.por_fuente)
 $("#notas").innerHTML = NOTAS.length ? "<ul>" + NOTAS.map(n => `<li>${esc(n)}</li>`).join("") + "</ul>" : "<p>Sin observaciones.</p>";
 
 // Filtrado
-const ctrl = ["#f-busca", "#f-orden", "#f-dias", "#f-zona", "#f-hab", "#f-estrato", "#f-tipo", "#f-fuente", "#f-max", "#f-fecha"];
+const ctrl = ["#f-busca", "#f-orden", "#f-dias", "#f-zona", "#f-hab", "#f-estrato", "#f-tipo", "#f-fuente", "#f-min", "#f-max", "#f-fecha"];
 function filtrados() {
   const q = $("#f-busca").value.trim().toLowerCase();
   const dias = +$("#f-dias").value, zona = $("#f-zona").value, hab = +$("#f-hab").value;
-  const tipo = $("#f-tipo").value, fuente = $("#f-fuente").value, max = +$("#f-max").value;
+  const tipo = $("#f-tipo").value, fuente = $("#f-fuente").value, max = +$("#f-max").value, min = +$("#f-min").value;
   const soloFecha = $("#f-fecha").checked;
   const est = $("#f-estrato").value, estMin = parseInt(est), estDato = est.endsWith("d") || estMin > 3;
   let r = avisos.filter(a =>
@@ -270,6 +287,7 @@ function filtrados() {
     (!tipo || (a.tipo || "").toLowerCase().includes(tipo)) &&
     (!fuente || a.portal === fuente || (a.tambien_en || []).some(t => t.portal === fuente)) &&
     (max >= 2600000 || a.total_mes <= max) &&
+    a.total_mes >= min &&
     (!soloFecha || a.dias !== null));
   const orden = $("#f-orden").value;
   const sinf = 1e9;
@@ -278,6 +296,28 @@ function filtrados() {
   else if (orden === "area") r.sort((a, b) => (b.area_m2 || 0) - (a.area_m2 || 0));
   else r.sort((a, b) => b.puntaje - a.puntaje);
   return r;
+}
+
+// Minimapa: 6 cuadros de 256 px (3 x 2) centrados en el inmueble, sin cargar Leaflet por tarjeta.
+const Z = 15;
+function minimapa(a) {
+  if (!a.lat || !a.lon) {
+    const q = encodeURIComponent([a.direccion || a.barrio, "Cali"].filter(Boolean).join(", "));
+    return `<a class="sinubic" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">El portal no publica la ubicación · Buscar ${esc(a.direccion ? "la dirección" : (a.barrio || "en Cali"))} en Google Maps</a>`;
+  }
+  const n = 2 ** Z, rad = a.lat * Math.PI / 180;
+  const x = (a.lon + 180) / 360 * n, y = (1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 * n;
+  const tx = Math.floor(x), ty = Math.floor(y);
+  const fila0 = (y - ty) < 0.5 ? ty - 1 : ty;           // dos filas: la del punto y la mas cercana
+  const offX = (x - (tx - 1)) * 256, offY = (y - fila0) * 256;
+  let celdas = "";
+  for (let j = 0; j < 2; j++) for (let i = -1; i <= 1; i++) {
+    celdas += `<img loading="lazy" alt="" referrerpolicy="strict-origin-when-cross-origin" src="https://tile.openstreetmap.org/${Z}/${tx + i}/${fila0 + j}.png">`;
+  }
+  const gm = `https://www.google.com/maps/search/?api=1&query=${a.lat},${a.lon}`;
+  return `<a class="minimapa" href="${gm}" target="_blank" rel="noopener" title="Abrir en Google Maps (ubicación según el portal)">
+    <span class="capa" style="left:calc(50% - ${offX.toFixed(1)}px);top:calc(50% - ${offY.toFixed(1)}px)">${celdas}</span>
+    <span class="pin${a.ubic_aprox ? " aprox" : ""}"></span>${a.ubic_aprox ? `<span class="aviso-aprox">Zona aproximada del barrio</span>` : ""}<span class="ir">Ver en Google Maps</span><span class="creditos">© OpenStreetMap</span></a>`;
 }
 
 function tarjeta(a) {
@@ -311,6 +351,7 @@ function tarjeta(a) {
       <div class="admin">${admin}</div>
       <div class="datos">${datos}</div>
       <p class="lugar">${esc(lugar)}${a.direccion ? `<br><span class="dir">${esc(a.direccion)}</span>` : ""}</p>
+      ${minimapa(a)}
       ${a.titulo ? `<p class="titulo">${esc(a.titulo)}</p>` : ""}
       ${a.descripcion ? `<p class="desc">${esc(a.descripcion)}</p>` : ""}
       <div class="pie">
@@ -335,10 +376,14 @@ function pintar() {
   $("#vacio").hidden = lista.length > 0;
   if (!$("#rejilla").hidden) $("#rejilla").innerHTML = lista.map(tarjeta).join("");
   if (!$("#mapa").hidden) pintarMapa();
-  const v = +$("#f-max").value;
+  const v = +$("#f-max").value, vmin = +$("#f-min").value;
   $("#f-max-v").textContent = v >= 2600000 ? "sin tope" : pesos(v);
+  $("#f-min-v").textContent = vmin <= 1200000 ? "sin mínimo" : pesos(vmin);
 }
-ctrl.forEach(s => $(s).addEventListener(s === "#f-busca" || s === "#f-max" ? "input" : "change", pintar));
+ctrl.forEach(s => $(s).addEventListener(["#f-busca", "#f-min", "#f-max"].includes(s) ? "input" : "change", pintar));
+// El minimo nunca pasa del maximo, y al reves
+$("#f-min").addEventListener("input", () => { if (+$("#f-min").value > +$("#f-max").value) { $("#f-max").value = $("#f-min").value; pintar(); } });
+$("#f-max").addEventListener("input", () => { if (+$("#f-max").value < +$("#f-min").value) { $("#f-min").value = $("#f-max").value; pintar(); } });
 
 // Galeria en tarjeta
 function mostrarFoto(gal, a, i) {
@@ -358,7 +403,8 @@ $("#rejilla").addEventListener("click", e => {
 });
 $("#rejilla").addEventListener("error", e => {
   if (e.target.tagName !== "IMG") return;
-  const gal = e.target.closest(".galeria"); const a = porRank.get(+gal.closest(".tarjeta").dataset.id);
+  const gal = e.target.closest(".galeria"); if (!gal) return;
+  const a = porRank.get(+gal.closest(".tarjeta").dataset.id);
   const i = +gal.dataset.i;
   if (a.fotos.length > 1 && !e.target.dataset.reintento) { e.target.dataset.reintento = "1"; return mostrarFoto(gal, a, i + 1); }
   e.target.hidden = true; gal.querySelector(".sinfoto").hidden = false;
@@ -386,7 +432,8 @@ function pintarMapa() {
   if (!window.L) { $("#mapa").textContent = "No se pudo cargar el mapa."; return; }
   if (!mapa) {
     mapa = L.map("mapa").setView([3.43, -76.52], 12);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(mapa);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19,
+      attribution: "&copy; OpenStreetMap", referrerPolicy: "strict-origin-when-cross-origin" }).addTo(mapa);
   }
   if (capa) capa.remove();
   capa = L.layerGroup().addTo(mapa);
@@ -395,7 +442,7 @@ function pintarMapa() {
     L.circleMarker([a.lat, a.lon], { radius: 8, weight: 2, color: "#fff", fillColor: getComputedStyle(document.documentElement).getPropertyValue(colorFresco(a.dias).slice(4, -1)).trim(), fillOpacity: .95 })
       .bindPopup(`<div class="popup">${a.fotos[0] ? `<img src="${esc(a.fotos[0])}" referrerpolicy="no-referrer" alt="">` : ""}
         <b>${pesos(a.canon)}</b> · ${a.habitaciones} hab.${a.area_m2 ? " · " + Math.round(a.area_m2) + " m²" : ""}<br>
-        ${esc(a.barrio || "")} · ${hace(a.dias)}<br>${a.direccion ? esc(a.direccion) + "<br>" : ""}${(a.telefonos || []).length ? "Tel. " + esc(a.telefonos.join(" · ")) + "<br>" : ""}<a href="${esc(a.url)}" target="_blank" rel="noopener">Ver en ${esc(a.portal_nombre)}</a></div>`)
+        ${esc(a.barrio || "")} · ${hace(a.dias)}${a.ubic_aprox ? " · ubicación aproximada" : ""}<br>${a.direccion ? esc(a.direccion) + "<br>" : ""}${(a.telefonos || []).length ? "Tel. " + esc(a.telefonos.join(" · ")) + "<br>" : ""}<a href="${esc(a.url)}" target="_blank" rel="noopener">Ver en ${esc(a.portal_nombre)}</a></div>`)
       .addTo(capa);
   });
   $("#conteo").textContent = `${lista.length} de ${avisos.length} inmuebles · ${puntos.length} con ubicación en el mapa`;

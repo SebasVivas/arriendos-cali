@@ -1,7 +1,7 @@
 # Arriendos en Cali
 
 Casas y apartamentos en arriendo en Cali con 2 o más habitaciones, canon entre $1.200.000 y $2.000.000,
-estrato 3 o más y fuera del oriente de la ciudad. Reúne Fincaraíz, Metrocuadrado y Ciencuadras, une los avisos
+estrato 3 o más y fuera del oriente de la ciudad. Reúne Fincaraíz, Metrocuadrado, Ciencuadras, El País Clasificados, Punto Propiedad y webs de inmobiliarias de Cali, une los avisos
 repetidos entre portales y los ordena dando más peso a lo publicado hace poco.
 
 Página: https://sebasvivas.github.io/arriendos-cali/
