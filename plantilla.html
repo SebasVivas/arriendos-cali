@@ -29,6 +29,11 @@
   .cab h1 { margin: 0 0 6px; font-size: clamp(26px, 3.4vw, 38px); letter-spacing: -0.02em; line-height: 1.15; }
   .cab p.sub { margin: 0; color: var(--suave); font-size: 16px; max-width: 760px; }
   .cab p.corte { margin: 4px 0 0; color: var(--suave); font-size: 14px; }
+  .busqueda { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 12px; }
+  .busqueda .boton { font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .busqueda .boton:disabled { cursor: default; opacity: .65; }
+  .busqueda-estado { color: var(--suave); font-size: 14px; }
+  .busqueda-estado.error { color: #a1312a; }
   .cab .persona { margin-top: 14px; }
   .cifras { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
   .cifra { background: var(--papel); border: 1px solid var(--linea); border-radius: 12px; padding: 10px 16px; min-width: 130px; }
@@ -207,6 +212,7 @@
   .chip.potente { background: #17794a; color: #fff; }
   .etq.potente { background: #17794a; color: #fff; }
   .etq.pend { background: #f3c96b; color: #3d2a05; }
+  .etq.nuevo { background: #1f5fae; color: #fff; }
   .etq.nodisp { background: #3a3f45; color: #fff; }
   .estado-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .b-estado { font: inherit; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px;
@@ -343,6 +349,10 @@
   <p class="sub">Casas y apartamentos con 2 o más habitaciones, canon entre $1.200.000 y $2.000.000, estrato 3 o más y fuera del oriente de Cali, reunidos de varios portales.
     El orden da más peso a lo publicado hace poco.</p>
   <p class="corte">Corte: <b id="corte"></b></p>
+  <div class="busqueda" id="busqueda" hidden>
+    <button type="button" class="boton" id="b-buscar">Buscar nuevos</button>
+    <span class="busqueda-estado" id="busqueda-estado" aria-live="polite"></span>
+  </div>
   <div class="persona">
     <span class="persona-et" id="persona-et">Votas como</span>
     <div class="seg" role="group" aria-labelledby="persona-et">
@@ -631,6 +641,7 @@ async function enviar() {
   finally { enviando = false; estadoSync(); }
 }
 async function traer() {
+  traerPedido();
   if (!SB) { estadoSync(); return; }
   const marca = cambiosLocales;
   try {
@@ -667,6 +678,72 @@ function estadoSync() {
   else if (pendientes.length) el.textContent = "Guardando…";
   else el.textContent = ultimaSync ? "Votos al día" : "Conectando…";
 }
+/* ================= Buscar avisos nuevos ================= */
+// El boton deja un pedido en Supabase; GitHub Actions lo toma (revisa cada 10 min), busca en los
+// portales, agrega solo lo nuevo y vuelve a publicar la pagina. Tambien corre solo cada manana.
+const BUSQ = DATOS.meta.busqueda;   // la ultima busqueda que ya esta incluida en esta pagina (o null)
+let pedido = null, pidiendo = false;
+const plural = (n, s) => `${n} ${s}${n === 1 ? "" : "s"}`;
+function cuandoFue(iso) {
+  const d = new Date(iso), dia = fechaCo(d);
+  const pre = dia === fechaCo(new Date()) ? "hoy" : dia === fechaCo(new Date(Date.now() - 864e5)) ? "ayer"
+    : d.toLocaleDateString("es-CO", { day: "numeric", month: "long", timeZone: "America/Bogota" });
+  return `${pre}, ${d.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" })}`;
+}
+function textoBusqueda() {
+  if (!BUSQ) return "La búsqueda automática todavía no ha corrido.";
+  const fallas = Object.entries(BUSQ.por_fuente || {}).filter(([, v]) => v.estado === "falla").map(([p]) => nombre(p));
+  return `Última búsqueda: ${cuandoFue(BUSQ.fecha)} · ${BUSQ.nuevos ? plural(BUSQ.nuevos, "nuevo") : "nada nuevo"}` +
+    (fallas.length ? ` · sin respuesta de ${fallas.join(", ")}` : "");
+}
+const posterior = p => !!p && (!BUSQ || new Date(p.creado) > new Date(BUSQ.fecha));   // el pedido no esta reflejado en esta pagina
+function pintarBusqueda() {
+  if (!SB) return;
+  $("#busqueda").hidden = false;
+  const b = $("#b-buscar"), el = $("#busqueda-estado");
+  el.classList.remove("error");
+  if (pedido && (pedido.estado === "pendiente" || pedido.estado === "buscando")) {
+    b.textContent = "Buscando…"; b.disabled = true; b.dataset.accion = "";
+    const quien = pedido.persona ? ` por ${NOM[pedido.persona] || pedido.persona}` : "";
+    el.textContent = pedido.estado === "pendiente"
+      ? `Búsqueda pedida${quien}. Arranca en unos minutos y los nuevos llegan en unos 20 a 30; puedes cerrar la página.`
+      : "Buscando avisos nuevos en los portales. Los nuevos llegan en unos 20 minutos; puedes cerrar la página.";
+  } else if (pedido && pedido.estado === "listo" && posterior(pedido)) {
+    b.textContent = pedido.nuevos ? "Ver los nuevos" : "Recargar"; b.disabled = false; b.dataset.accion = "recargar";
+    el.textContent = pedido.nuevos ? `La búsqueda terminó: ${`${pedido.nuevos} aviso${pedido.nuevos === 1 ? "" : "s"} nuevo${pedido.nuevos === 1 ? "" : "s"}`}.` : "La búsqueda terminó sin avisos nuevos.";
+  } else {
+    b.textContent = "Buscar nuevos"; b.disabled = pidiendo; b.dataset.accion = "pedir";
+    if (pedido && pedido.estado === "error" && posterior(pedido)) { el.textContent = "La última búsqueda falló. Puedes pedirla de nuevo."; el.classList.add("error"); }
+    else el.textContent = textoBusqueda();
+  }
+}
+async function traerPedido() {
+  if (!SB) return;
+  try {
+    const [p] = await sb("pedidos?select=id,creado,origen,estado,nuevos,persona&order=id.desc&limit=1");
+    pedido = p || null;
+  } catch (e) { console.warn("No se pudo leer el estado de la búsqueda:", e); }
+  pintarBusqueda();
+}
+$("#b-buscar").addEventListener("click", async () => {
+  const b = $("#b-buscar");
+  if (b.dataset.accion === "recargar") {
+    if (pedido.nuevos) localStorage.setItem("arriendos.pestana", "nuevos");
+    location.replace(`${location.pathname}?v=${pedido.id}`);   // otra URL: evita la copia vieja guardada por el navegador o GitHub
+    return;
+  }
+  if (pidiendo) return;
+  pidiendo = true; b.disabled = true;
+  try {
+    const [p] = await sb("pedidos", { method: "POST", headers: { Prefer: "return=representation" },
+      body: JSON.stringify([{ persona: yo || null, origen: "boton" }]) });
+    pedido = p;
+    toast("Búsqueda pedida. Los nuevos aparecen en la pestaña Nuevos en unos 20 a 30 minutos.");
+  } catch (e) { console.warn("No se pudo pedir la búsqueda:", e); toast("No se pudo pedir la búsqueda. Revisa la conexión e intenta de nuevo."); }
+  finally { pidiendo = false; pintarBusqueda(); }
+});
+if (/[?&]v=/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash);
+
 setInterval(() => { if (!document.hidden) traer(); }, 15000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) traer(); });
 addEventListener("online", () => { enviar(); traer(); });
@@ -733,7 +810,7 @@ $("#tabla-fuentes tbody").innerHTML = Object.entries(DATOS.meta.por_fuente)
 $("#notas").innerHTML = NOTAS.length ? "<ul>" + NOTAS.map(n => `<li>${esc(n)}</li>`).join("") + "</ul>" : "<p>Sin observaciones.</p>";
 
 const PESTANAS = [
-  ["revisar", "Por revisar"], ["potentes", "Potentes"], ["conversar", "Por conversar"], ["pendientes", "Pendientes"],
+  ["revisar", "Por revisar"], ["nuevos", "Nuevos"], ["potentes", "Potentes"], ["conversar", "Por conversar"], ["pendientes", "Pendientes"],
   ["mios", "Mis me gusta"], ["nomios", "Mis no me gusta"], ["descartados", "Descartados"],
   ["nodisp", "No disponibles"], ["todos", "Todos"],
 ];
@@ -760,6 +837,7 @@ function enPestana(a, t) {
   switch (t) {
     case "pendientes": return a._e === "pendiente";
     case "revisar": return !v;
+    case "nuevos": return !!a.descubierto && !v;         // llegaron con la busqueda automatica y aun no los votas
     case "potentes": return v === "like" && o === "like";
     case "mios": return v === "like";
     case "conversar": return !!v && !!o && v !== o;
@@ -817,6 +895,7 @@ function actualizarConteos() {
 function textoVacio() {
   const t = {
     revisar: "Ya votaste todo lo que cumple estos filtros. Revisa Potentes o Por conversar.",
+    nuevos: "No hay avisos nuevos sin revisar. La búsqueda corre sola cada mañana, y con «Buscar nuevos» la pides cuando quieras.",
     potentes: `Todavía no hay coincidencias. Aparecen aquí cuando a ti y a ${NOM[otra()]} les gusta el mismo inmueble.`,
     pendientes: "Nada pendiente de respuesta. Marca «Pendiente respuesta» cuando escriban o llamen por un inmueble y esperen que les contesten.",
     nodisp: "Nada marcado como no disponible. Cuando un inmueble ya se arrendó, márquenlo «Ya no disponible» y sale de todas las listas.",
@@ -899,9 +978,12 @@ function chipOtra(a) {
   const txt = o === "like" ? `A ${NOM[otra()]} le gusta` : o === "dislike" ? `A ${NOM[otra()]} no le gusta` : `${NOM[otra()]} no ha votado`;
   return `<span class="chip ${o || ""}">${txt}</span>${esPotente(a) ? `<span class="chip potente">Potente</span>` : ""}`;
 }
+const fechaCo = d => d.toLocaleDateString("en-CA", { timeZone: "America/Bogota" });   // YYYY-MM-DD en hora de Colombia
+const esNuevo = a => !!a.descubierto && (Date.parse(fechaCo(new Date())) - Date.parse(a.descubierto)) / 864e5 <= 7;
 function etiquetasDe(a) {
   const tipo = cap((a.tipo || "inmueble").toLowerCase());
   return `<span class="etq fresca${sinFecha(a) ? " sinfecha" : ""}" style="background:${colorFresco(a.dias, a.dias_cota)}">${hace(a.dias, a.dias_cota)}</span><span class="etq">${esc(tipo)}</span>` +
+    (esNuevo(a) ? `<span class="etq nuevo">Nuevo</span>` : "") +
     (esPotente(a) ? `<span class="etq potente">Potente</span>` : "") +
     (a._e === "pendiente" ? `<span class="etq pend">Pendiente respuesta</span>` : a._e === "no_disponible" ? `<span class="etq nodisp">Ya no disponible</span>` : "");
 }
@@ -1021,6 +1103,7 @@ function textoConteo(n = lista.length) {
 function pintar(reset) {
   base = pasaFiltros();
   lista = base.filter(a => enPestana(a, pestana));
+  if (pestana === "nuevos") lista.sort((a, b) => (b.descubierto || "").localeCompare(a.descubierto || ""));   // lo ultimo que llego, primero
   actualizarConteos();
   const v = +$("#f-max").value, vmin = +$("#f-min").value;
   $("#f-max-v").textContent = v >= 2600000 ? "sin tope" : pesos(v);
@@ -1428,6 +1511,7 @@ estadoSync();
 const vistaGuardada = localStorage.getItem("arriendos.vista") || (TACTIL ? "mazo" : "tarjetas");
 vista(["tarjetas", "mazo", "mapa"].includes(vistaGuardada) ? vistaGuardada : "tarjetas");
 if (yo && vistaActual === "mazo") requestAnimationFrame(irAlMazo);
+pintarBusqueda();
 traer();
 enviar();
 </script>

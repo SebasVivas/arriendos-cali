@@ -43,11 +43,13 @@ def paginator(html):
     return sf["paginatorInfo"], len(sf["data"])
 
 
-def main():
-    out = Path(sys.argv[1])
-    sufijo = sys.argv[2] if len(sys.argv) > 2 else ""
-    orden = sys.argv[3] if len(sys.argv) > 3 else "3"
-    tipo = sys.argv[4] if len(sys.argv) > 4 else "casas-y-apartamentos"
+def descargar(out, sufijo="", orden="3", tipo="casas-y-apartamentos", eco=None):
+    """Baja todas las páginas del listado a <out>/pagina_NNN.html y <out>/_log.json.
+
+    Devuelve el log (una entrada por página). `eco` es el archivo donde se imprime el avance
+    (None = stdout, como siempre).
+    """
+    out = Path(out)
     base = BASE.format(tipo=tipo)
     out.mkdir(parents=True, exist_ok=True)
     page = 1
@@ -58,7 +60,7 @@ def main():
         st, html = fetch(url)
         pinfo, n = paginator(html) if html else (None, 0)
         (out / f"pagina_{page:03d}.html").write_text(html, encoding="utf-8")
-        print(f"pag {page}: status {st}, items {n}, paginator {pinfo}", flush=True)
+        print(f"pag {page}: status {st}, items {n}, paginator {pinfo}", file=eco, flush=True)
         log.append({"page": page, "url": url, "status": st, "items": n, "paginator": pinfo})
         if pinfo:
             last = pinfo["lastPage"]
@@ -67,6 +69,44 @@ def main():
         page += 1
         time.sleep(1.1)
     (out / "_log.json").write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
+    return log
+
+
+def problemas(log, permitir_vacio=False):
+    """Revisa el log de descargar(). Devuelve la lista de problemas; vacía si el listado llegó completo.
+
+    Es falla: una página que no respondió (bloqueo o red), una página sin __NEXT_DATA__/searchFast,
+    un listado vacío, o menos páginas de las que anuncia el paginador (corte a mitad de camino).
+    `permitir_vacio` acepta un listado que llegó bien formado pero con total 0 (búsquedas pequeñas).
+    """
+    if not log:
+        return ["no se descargó ninguna página"]
+    malos = []
+    for p in log:
+        if p["status"] != 200:
+            malos.append(f"página {p['page']} sin respuesta válida (status {p['status']}: bloqueo o red): {p['url']}")
+        elif not p["paginator"]:
+            malos.append(f"página {p['page']} sin el marcador __NEXT_DATA__/searchFast (¿bloqueo o cambio de "
+                         f"formato?): {p['url']}")
+    if malos:
+        return malos
+    if sum(p["items"] for p in log) == 0:
+        if permitir_vacio and log[0]["paginator"].get("total") == 0:
+            return []
+        return [f"listado vacío (0 avisos): {log[0]['url']}"]
+    ultima = log[-1]["paginator"].get("lastPage") or 0
+    if len(log) < ultima:
+        return [f"listado incompleto: {len(log)} de {ultima} páginas; la página {log[-1]['page']} llegó sin "
+                f"avisos: {log[-1]['url']}"]
+    return []
+
+
+def main():
+    out = Path(sys.argv[1])
+    sufijo = sys.argv[2] if len(sys.argv) > 2 else ""
+    orden = sys.argv[3] if len(sys.argv) > 3 else "3"
+    tipo = sys.argv[4] if len(sys.argv) > 4 else "casas-y-apartamentos"
+    descargar(out, sufijo, orden, tipo)
 
 
 if __name__ == "__main__":

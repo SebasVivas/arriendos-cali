@@ -1,17 +1,44 @@
 """Descarga la pagina de detalle (SSR) de cada aviso que cumple los criterios.
 Uso: python3 -I descargar_detalles.py <raw_dir>"""
-import sys, time, urllib.request
+import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from union_ids import todos, canon
+from state import bajar, FallaPortal
 
-UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+BASE = 'https://www.ciencuadras.com'
+TIPOS = ('Apartamento', 'Casa', 'Apartaestudio')
 
-def candidatos(raw_dir):
-    _, items = todos(str(raw_dir))
-    return [r for r in items.values()
-            if r['city'] == 'Cali' and int(r['rooms'] or 0) >= 2 and 1200000 <= canon(r) <= 2000000
-            and r['realEstateType'] in ('Apartamento', 'Casa', 'Apartaestudio')]
+
+def cumple(r):
+    """Criterios de inclusion sobre el registro del listado (antes de bajar la ficha)."""
+    return (r['city'] == 'Cali' and int(r['rooms'] or 0) >= 2 and 1200000 <= canon(r) <= 2000000
+            and r['realEstateType'] in TIPOS)
+
+
+def candidatos(raw_dir, items=None):
+    """Avisos que cumplen. items: dict id -> registro del listado; por defecto, lo capturado en raw_dir."""
+    if items is None:
+        _, items = todos(str(raw_dir))
+    return [r for r in items.values() if cumple(r)]
+
+
+def ficha_valida(f):
+    return f.exists() and f.stat().st_size > 50000 and b'detail-state' in f.read_bytes()
+
+
+def descargar_ficha(r, dest):
+    """Baja la ficha de r a dest/<id>.html si no esta ya. Devuelve None si quedo bien o el motivo del fallo."""
+    f = Path(dest) / f"{r['id']}.html"
+    if ficha_valida(f):
+        return None
+    try:
+        body = bajar(BASE + r['url'])
+    except FallaPortal as e:
+        return str(e)
+    f.write_bytes(body)
+    return None if b'detail-state' in body else 'sin detail-state'
+
 
 if __name__ == '__main__':
     raw = Path(sys.argv[1])
@@ -21,20 +48,9 @@ if __name__ == '__main__':
     print('candidatos', len(cands), flush=True)
     fallos = []
     for i, r in enumerate(cands, 1):
-        f = dest / f"{r['id']}.html"
-        if f.exists() and f.stat().st_size > 50000 and b'detail-state' in f.read_bytes():
-            continue
-        url = 'https://www.ciencuadras.com' + r['url']
-        try:
-            req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept-Language': 'es-CO,es;q=0.9'})
-            with urllib.request.urlopen(req, timeout=40) as resp:
-                body = resp.read()
-            f.write_bytes(body)
-            if b'detail-state' not in body:
-                fallos.append((r['id'], 'sin detail-state'))
-        except Exception as e:
-            fallos.append((r['id'], str(e)))
+        error = descargar_ficha(r, dest)
+        if error:
+            fallos.append((r['id'], error))
         if i % 25 == 0:
             print(i, 'descargados', flush=True)
-        time.sleep(1.0)
     print('fallos', fallos)

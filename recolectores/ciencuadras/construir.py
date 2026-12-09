@@ -5,18 +5,16 @@ from pathlib import Path
 from collections import Counter
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from descargar_detalles import candidatos
+from state import parse_state
 
 BASE = 'https://www.ciencuadras.com'
 S3 = 'https://ciencuadras-prod-images-cc.s3.amazonaws.com/'
 EXCLUIR = re.compile(r'por\s+d[ií]as|por\s+noches?|temporada|vacacional|airbnb|estad[ií]as?\s+cortas?|corta\s+estad', re.I)
 
 def detail_state(path):
-    h = path.read_text(encoding='utf-8')
-    m = re.search(r'<script id="detail-state" type="application/json">(.*?)</script>', h, re.S)
-    if not m:
+    d = parse_state(path.read_text(encoding='utf-8'), 'detail-state')
+    if d is None:
         return None
-    s = m.group(1).replace('&q;', '"').replace('&a;', '&').replace('&s;', "'").replace('&l;', '<').replace('&g;', '>')
-    d = json.loads(s)
     for k, v in d.items():
         if k.startswith('detail-property-'):
             return v
@@ -76,6 +74,95 @@ def telefono_de(g):
             return re.sub(r'^57-', '', p['phone'])
     return None
 
+def convertir(r, det):
+    """Un aviso al esquema comun. r: registro del listado; det: estado de la ficha ({} si no hay).
+    Devuelve (registro, None) o (None, motivo de exclusion)."""
+    g = det.get('generalData') or {}
+    gal = det.get('galleryData') or {}
+    desc_full = html.unescape(g.get('description') or '')
+    # los emojis llegan del portal como '?' sueltos: se quitan solo los '?' aislados entre espacios
+    desc = re.sub(r'(?<!\S)\?[️‍]*(?!\S)', ' ', desc_full)
+    desc = re.sub(r'\s+', ' ', desc).strip()
+    if g.get('businessType') and 'arriendo' not in g['businessType'].lower():
+        return None, 'negocio ' + g['businessType']
+    if g.get('cityName') and g['cityName'] != 'Cali':
+        return None, 'ciudad ' + g['cityName']
+    if EXCLUIR.search(desc):
+        return None, 'posible arriendo por dias/temporada: ' + EXCLUIR.search(desc).group(0)
+    canon = entero(g.get('leaseFee')) or r['rentPrice']
+    hab = entero(g.get('bedRoomNum')) or entero(r.get('rooms'))
+    if not (1200000 <= canon <= 2000000) or not hab or hab < 2:
+        return None, f'fuera de rango en detalle canon={canon} hab={hab}'
+    admin_estr = entero(g.get('adminValue')) or entero(r.get('adminValue'))
+    if admin_estr is not None and admin_estr < 10000:
+        admin_estr = None  # valores simbolicos (p. ej. 2) no son una cuota real
+    admin = admin_estr if admin_estr else admin_desde_texto(desc, canon)
+    if RE_ADMIN_INC.search(desc):
+        incl = True
+    elif RE_ADMIN_NOINC.search(desc) or admin_estr:
+        incl = False
+    else:
+        incl = None
+    fotos = []
+    for p in sorted(gal.get('flatPhotos') or [], key=lambda p: entero(p.get('order')) or 0):
+        if str(p.get('is360')) == '1' or not p.get('url'):
+            continue
+        u = foto_original(p['url'])
+        if u not in fotos:
+            fotos.append(u)
+    if not fotos and r.get('image'):
+        fotos = [foto_original(r['image'])]
+    co = r.get('coordinates') or {}
+    lat, lon = co.get('latitude'), co.get('longitude')
+    if not lat or not lon:
+        mp = gal.get('map') or {}
+        lat, lon = mp.get('lat'), mp.get('lon')
+    try:
+        lat, lon = float(lat), float(lon)
+        if not (3.2 < lat < 3.6 and -76.7 < lon < -76.4):
+            lat = lon = None
+    except (TypeError, ValueError):
+        lat = lon = None
+    pub = g.get('publicationDate') or r.get('createdAt')
+    fuente = 'generalData.publicationDate del detalle' if g.get('publicationDate') else 'createdAt de la busqueda'
+    ut = (r.get('userType') or '').lower()
+    if ut in ('inmobiliaria', 'constructora'):
+        inmob = (det.get('dataStrip') or {}).get('realStateName') or r.get('userName')
+    elif ut == 'persona natural':
+        inmob = 'particular'
+    elif ut == 'agente independiente':
+        inmob = 'agente independiente'
+    else:
+        inmob = None
+    tipo = (g.get('propertyType') or r['realEstateType']).lower()
+    titulo = ((det.get('breadCrumb') or {}).get('finalComplement') or {}).get('text')
+    return {
+        'portal': 'ciencuadras',
+        'id': str(r['id']),
+        'url': BASE + r['url'],
+        'titulo': titulo or f"{r['realEstateType']} en arriendo en {barrio_de(r, g) or 'Cali'}",
+        'tipo': tipo if tipo in ('apartamento', 'casa', 'apartaestudio') else 'otro',
+        'canon': canon,
+        'administracion': admin,
+        'admin_incluida': incl,
+        'habitaciones': hab,
+        'banos': entero(g.get('bathRoomNum')) if g.get('bathRoomNum') else entero(r.get('baths')),
+        'area_m2': num_area(g.get('privateArea')) or num_area(g.get('builtArea')) or num_area(r.get('area')),
+        'parqueaderos': entero(g.get('parkingNum')) if g.get('parkingNum') not in (None, '') else entero(r.get('garages')),
+        'estrato': (entero(g.get('stratum') or r.get('stratum')) or None),
+        'barrio': barrio_de(r, g),
+        'zona': None,
+        'direccion': (g.get('address') or r.get('address') or '').strip() or None,
+        'lat': lat, 'lon': lon,
+        'fecha_publicacion': pub[:10] if pub else None,
+        'fecha_actualizacion': None,
+        'fecha_fuente': (fuente + ' (= createdAt del listado; la hora viene marcada Z pero corresponde a hora local, se toma la fecha tal cual)') if pub else None,
+        'fotos': fotos,
+        'inmobiliaria': inmob,
+        'telefono': telefono_de(g),
+        'descripcion': desc[:400] if desc else None,
+    }, None
+
 def construir(raw_dir):
     out, excluidos, sin_detalle = [], [], []
     for r in candidatos(raw_dir):
@@ -84,91 +171,11 @@ def construir(raw_dir):
         if det is None:
             sin_detalle.append(r['id'])
             det = {}
-        g = det.get('generalData') or {}
-        gal = det.get('galleryData') or {}
-        desc_full = html.unescape(g.get('description') or '')
-        # los emojis llegan del portal como '?' sueltos: se quitan solo los '?' aislados entre espacios
-        desc = re.sub(r'(?<!\S)\?[️‍]*(?!\S)', ' ', desc_full)
-        desc = re.sub(r'\s+', ' ', desc).strip()
-        if g.get('businessType') and 'arriendo' not in g['businessType'].lower():
-            excluidos.append((r['id'], 'negocio ' + g['businessType'])); continue
-        if g.get('cityName') and g['cityName'] != 'Cali':
-            excluidos.append((r['id'], 'ciudad ' + g['cityName'])); continue
-        if EXCLUIR.search(desc):
-            excluidos.append((r['id'], 'posible arriendo por dias/temporada: ' + EXCLUIR.search(desc).group(0))); continue
-        canon = entero(g.get('leaseFee')) or r['rentPrice']
-        hab = entero(g.get('bedRoomNum')) or entero(r.get('rooms'))
-        if not (1200000 <= canon <= 2000000) or not hab or hab < 2:
-            excluidos.append((r['id'], f'fuera de rango en detalle canon={canon} hab={hab}')); continue
-        admin_estr = entero(g.get('adminValue')) or entero(r.get('adminValue'))
-        if admin_estr is not None and admin_estr < 10000:
-            admin_estr = None  # valores simbolicos (p. ej. 2) no son una cuota real
-        admin = admin_estr if admin_estr else admin_desde_texto(desc, canon)
-        if RE_ADMIN_INC.search(desc):
-            incl = True
-        elif RE_ADMIN_NOINC.search(desc) or admin_estr:
-            incl = False
+        reg, motivo = convertir(r, det)
+        if reg is None:
+            excluidos.append((r['id'], motivo))
         else:
-            incl = None
-        fotos = []
-        for p in sorted(gal.get('flatPhotos') or [], key=lambda p: entero(p.get('order')) or 0):
-            if str(p.get('is360')) == '1' or not p.get('url'):
-                continue
-            u = foto_original(p['url'])
-            if u not in fotos:
-                fotos.append(u)
-        if not fotos and r.get('image'):
-            fotos = [foto_original(r['image'])]
-        co = r.get('coordinates') or {}
-        lat, lon = co.get('latitude'), co.get('longitude')
-        if not lat or not lon:
-            mp = gal.get('map') or {}
-            lat, lon = mp.get('lat'), mp.get('lon')
-        try:
-            lat, lon = float(lat), float(lon)
-            if not (3.2 < lat < 3.6 and -76.7 < lon < -76.4):
-                lat = lon = None
-        except (TypeError, ValueError):
-            lat = lon = None
-        pub = g.get('publicationDate') or r.get('createdAt')
-        fuente = 'generalData.publicationDate del detalle' if g.get('publicationDate') else 'createdAt de la busqueda'
-        ut = (r.get('userType') or '').lower()
-        if ut in ('inmobiliaria', 'constructora'):
-            inmob = (det.get('dataStrip') or {}).get('realStateName') or r.get('userName')
-        elif ut == 'persona natural':
-            inmob = 'particular'
-        elif ut == 'agente independiente':
-            inmob = 'agente independiente'
-        else:
-            inmob = None
-        tipo = (g.get('propertyType') or r['realEstateType']).lower()
-        titulo = ((det.get('breadCrumb') or {}).get('finalComplement') or {}).get('text')
-        out.append({
-            'portal': 'ciencuadras',
-            'id': str(r['id']),
-            'url': BASE + r['url'],
-            'titulo': titulo or f"{r['realEstateType']} en arriendo en {barrio_de(r, g) or 'Cali'}",
-            'tipo': tipo if tipo in ('apartamento', 'casa', 'apartaestudio') else 'otro',
-            'canon': canon,
-            'administracion': admin,
-            'admin_incluida': incl,
-            'habitaciones': hab,
-            'banos': entero(g.get('bathRoomNum')) if g.get('bathRoomNum') else entero(r.get('baths')),
-            'area_m2': num_area(g.get('privateArea')) or num_area(g.get('builtArea')) or num_area(r.get('area')),
-            'parqueaderos': entero(g.get('parkingNum')) if g.get('parkingNum') not in (None, '') else entero(r.get('garages')),
-            'estrato': (entero(g.get('stratum') or r.get('stratum')) or None),
-            'barrio': barrio_de(r, g),
-            'zona': None,
-            'direccion': (g.get('address') or r.get('address') or '').strip() or None,
-            'lat': lat, 'lon': lon,
-            'fecha_publicacion': pub[:10] if pub else None,
-            'fecha_actualizacion': None,
-            'fecha_fuente': (fuente + ' (= createdAt del listado; la hora viene marcada Z pero corresponde a hora local, se toma la fecha tal cual)') if pub else None,
-            'fotos': fotos,
-            'inmobiliaria': inmob,
-            'telefono': telefono_de(g),
-            'descripcion': desc[:400] if desc else None,
-        })
+            out.append(reg)
     return out, excluidos, sin_detalle
 
 if __name__ == '__main__':

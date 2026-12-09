@@ -6,6 +6,7 @@ import json
 import re
 import sys
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -22,29 +23,43 @@ KEYS = ["portal", "id", "url", "titulo", "tipo", "canon", "administracion", "adm
         "descripcion"]
 
 
+def ajuste_final(r, hoy=None):
+    """Lógica final de cada aviso, la misma para merge y para nuevos.py: claves en el orden del esquema, criterios,
+    exclusión de otros municipios, parqueaderos de Domus y validación de fechas (no posteriores a hoy).
+
+    Devuelve (registro, None) si el aviso queda, o (None, (tipo, detalle)) si no. El tipo 'municipio' es una exclusión
+    normal; 'criterios' y 'fecha' son errores de esquema."""
+    hoy = hoy or date.today().isoformat()
+    r = {k: r.get(k) for k in KEYS}
+    if not cumple(r):
+        return None, ("criterios", f"no cumple los criterios: {r['url']}")
+    if re.search(OTROS, norm((r["titulo"] or "") + " " + (r["barrio"] or ""))) and not re.search(r"\bvia (a )?(puerto tejada|jamundi|yumbo|palmira|candelaria)", norm(r["barrio"] or "")):
+        return None, ("municipio", f"excluido (otro municipio): {r['url']} | {r['titulo']} | {r['barrio']}")
+    d = norm(r["descripcion"] or "")
+    m = re.search(r"(?<!cerca a )(?<!cerca de )(?<!via a )(?<!salida a )(?<!camino a )\b(?:en|,)\s*(?:[a-z0-9 ]{0,40},\s*)?(jamundi|palmira|yumbo|candelaria)\b|\b(jamundi|palmira|yumbo|candelaria)\s+en la zona", d)
+    if m:
+        return None, ("municipio", f"excluido (la descripción lo ubica en otro municipio): {r['url']} | {d[max(0, m.start() - 60):m.end() + 20]}")
+    if r["portal"] in DOMUS and r["parqueaderos"] == 0:
+        r["parqueaderos"] = None
+    for k in ("fecha_publicacion", "fecha_actualizacion"):
+        if not (r[k] is None or (re.fullmatch(r"\d{4}-\d{2}-\d{2}", r[k]) and "2000-01-01" <= r[k] <= hoy)):
+            return None, ("fecha", f"{k} inválida: {r[k]} {r['url']}")
+    return r, None
+
+
 def main():
     allr, seen = [], set()
     stats = Counter()
     fechas = Counter()
     for f in sorted(OUT_PARTS.glob("*.json")):
         for r in json.loads(f.read_text()):
-            r = {k: r.get(k) for k in KEYS}
-            assert cumple(r), (f.name, r["url"])
-            if re.search(OTROS, norm((r["titulo"] or "") + " " + (r["barrio"] or ""))) and not re.search(r"\bvia (a )?(puerto tejada|jamundi|yumbo|palmira|candelaria)", norm(r["barrio"] or "")):
+            r, excluido = ajuste_final(r)
+            if excluido:
+                tipo, detalle = excluido
+                assert tipo == "municipio", (f.name, detalle)
                 stats["_excluidos_otro_municipio"] += 1
-                print("  excluido (otro municipio):", r["url"], "|", r["titulo"], "|", r["barrio"])
+                print("  " + detalle)
                 continue
-            d = norm(r["descripcion"] or "")
-            m = re.search(r"(?<!cerca a )(?<!cerca de )(?<!via a )(?<!salida a )(?<!camino a )\b(?:en|,)\s*(?:[a-z0-9 ]{0,40},\s*)?(jamundi|palmira|yumbo|candelaria)\b|\b(jamundi|palmira|yumbo|candelaria)\s+en la zona", d)
-            if m:
-                stats["_excluidos_otro_municipio"] += 1
-                print("  excluido (la descripción lo ubica en otro municipio):", r["url"], "|", d[max(0, m.start() - 60):m.end() + 20])
-                continue
-            if r["portal"] in DOMUS and r["parqueaderos"] == 0:
-                r["parqueaderos"] = None
-            for k in ("fecha_publicacion", "fecha_actualizacion"):
-                assert r[k] is None or re.fullmatch(r"\d{4}-\d{2}-\d{2}", r[k]), (k, r[k])
-                assert r[k] is None or "2000-01-01" <= r[k] <= "2026-12-08", (k, r[k], r["url"])
             key = (r["portal"], r["id"])
             if key in seen:
                 continue

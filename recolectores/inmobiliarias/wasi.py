@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import RAW, fetch, record, cumple, tipo_norm, short, strip_tags, admin_incluida, zona_from_text, save_part, es_temporal, to_int  # noqa: E402
+from common import RAW, SIN_FICHA, SIN_FORMATO, fetch, record, cumple, motivo_no_cumple, tipo_norm, short, strip_tags, admin_incluida, zona_from_text, save_part, es_temporal, to_int  # noqa: E402
 
 SEARCH = ("/search?business_type%5B0%5D=for_rent&order_by=created_at&order=desc&page={p}"
           "&for_sale=0&for_rent=1&for_temporary_rent=0&for_transfer=0&lax_business_type=1")
@@ -60,57 +60,77 @@ def detalles(txt):
     return out
 
 
+def candidatos(dom, d):
+    """Alquileres del listado de dom (páginas en d) con su id y, si por la URL ya se sabe que no sirve, el motivo."""
+    out = []
+    for pid, (url, slug) in crawl(dom, d).items():
+        descarte = None
+        if not re.match(r"(apartamento|casa|apartaestudio)-alquiler-", slug) or not slug.endswith("-cali"):
+            descarte = "no es casa/apartamento en Cali (URL)"
+        out.append(dict(id=pid, url=url, slug=slug, dom=dom, descarte=descarte))
+    return out
+
+
+def ficha(c, d, nombre):
+    """Descarga (en d/det) y convierte la ficha de un candidato. Devuelve (registro, None) o (None, motivo)."""
+    pid, url, slug, dom = c["id"], c["url"], c["slug"], c["dom"]
+    h = fetch(url, d / "det" / f"{pid}.html")
+    if not h:
+        return None, SIN_FICHA
+    clean = re.sub(r"<style.*?</style>|<script.*?</script>|<svg.*?</svg>", "", h, flags=re.S)
+    txt = strip_tags(clean)
+    det = detalles(txt)
+    if "Detalles del inmueble" not in txt:
+        return None, SIN_FORMATO
+    if det.get("Ciudad", "").strip().lower() != "cali":
+        return None, "fuera de Cali"
+    if "alquiler" not in det.get("Tipo de negocio", "").lower():
+        return None, "no es alquiler"
+    if re.search(r"\bAlquilad[oa]\b", txt[:txt.find("Detalles del inmueble")] if "Detalles del inmueble" in txt else txt):
+        return None, "ya alquilado"
+    mp = re.search(r"Precio de alquiler\s*\$\s*([\d.,]+)", txt)
+    canon = to_int(mp.group(1)) if mp else None
+    ma = re.search(r"(?:Precio de )?[Aa]dministraci[oó]n:?\s*\$\s*([\d.,]+)", txt)
+    mt = re.search(r"<h1[^>]*>(.*?)</h1>", clean, re.S)
+    titulo = strip_tags(mt.group(1)) if mt else None
+    md = re.search(r"Descripción Adicional\s*:?\s*(.*?)(?:\n\s*Mapa|\n\s*Ver Ubicación|$)", txt, re.S)
+    desc = md.group(1) if md else ""
+    if es_temporal((titulo or "") + " " + desc):
+        return None, "arriendo temporal"
+    zb = det.get("Zona / barrio", "")
+    barrio = zb.split(",")[-1].strip() if zb else None
+    area = det.get("Área Construida") or det.get("Área Privada") or det.get("Área Total")
+    mlat = re.search(r'"latitude"\s*:\s*"?(-?\d+\.\d+)', h)
+    mlon = re.search(r'"longitude"\s*:\s*"?(-?\d+\.\d+)', h)
+    mtel = re.search(r'href="tel:([^"]+)"', h)
+    r = record(
+        portal=dom, id=pid, url=url, titulo=titulo,
+        tipo=tipo_norm(det.get("Tipo de inmueble") or slug), canon=canon,
+        administracion=to_int(ma.group(1)) if ma else None,
+        admin_incluida=admin_incluida((titulo or "") + " " + desc),
+        habitaciones=to_int(det.get("Alcobas") or det.get("Habitaciones")),
+        banos=to_int(det.get("Baños")),
+        area_m2=float(re.sub(r"[^\d.]", "", area.replace(",", "."))) if area and re.search(r"\d", area) else None,
+        parqueaderos=to_int(det.get("Garaje") or det.get("Parqueaderos")),
+        estrato=to_int(det.get("Estrato")), barrio=barrio, zona=zona_from_text(zb),
+        direccion=None, lat=mlat.group(1) if mlat else None, lon=mlon.group(1) if mlon else None,
+        fecha_publicacion=None, fecha_actualizacion=None, fecha_fuente=None,
+        fotos=images(h), inmobiliaria=nombre, telefono=mtel.group(1) if mtel else None,
+        descripcion=short(desc))
+    return (r, None) if cumple(r) else (None, motivo_no_cumple(r))
+
+
 def main(pairs):
     for dom, nombre in pairs:
         d = RAW / dom.replace(".", "_")
-        links = crawl(dom, d)
-        print(dom, "alquileres en listado:", len(links))
+        cands = candidatos(dom, d)
+        print(dom, "alquileres en listado:", len(cands))
         recs = []
-        for pid, (url, slug) in links.items():
-            if not re.match(r"(apartamento|casa|apartaestudio)-alquiler-", slug) or not slug.endswith("-cali"):
+        for c in cands:
+            if c["descarte"]:
                 continue
-            h = fetch(url, d / "det" / f"{pid}.html")
-            if not h:
-                continue
-            clean = re.sub(r"<style.*?</style>|<script.*?</script>|<svg.*?</svg>", "", h, flags=re.S)
-            txt = strip_tags(clean)
-            det = detalles(txt)
-            if det.get("Ciudad", "").strip().lower() != "cali":
-                continue
-            if "alquiler" not in det.get("Tipo de negocio", "").lower():
-                continue
-            if re.search(r"\bAlquilad[oa]\b", txt[:txt.find("Detalles del inmueble")] if "Detalles del inmueble" in txt else txt):
-                continue
-            mp = re.search(r"Precio de alquiler\s*\$\s*([\d.,]+)", txt)
-            canon = to_int(mp.group(1)) if mp else None
-            ma = re.search(r"(?:Precio de )?[Aa]dministraci[oó]n:?\s*\$\s*([\d.,]+)", txt)
-            mt = re.search(r"<h1[^>]*>(.*?)</h1>", clean, re.S)
-            titulo = strip_tags(mt.group(1)) if mt else None
-            md = re.search(r"Descripción Adicional\s*:?\s*(.*?)(?:\n\s*Mapa|\n\s*Ver Ubicación|$)", txt, re.S)
-            desc = md.group(1) if md else ""
-            if es_temporal((titulo or "") + " " + desc):
-                continue
-            zb = det.get("Zona / barrio", "")
-            barrio = zb.split(",")[-1].strip() if zb else None
-            area = det.get("Área Construida") or det.get("Área Privada") or det.get("Área Total")
-            mlat = re.search(r'"latitude"\s*:\s*"?(-?\d+\.\d+)', h)
-            mlon = re.search(r'"longitude"\s*:\s*"?(-?\d+\.\d+)', h)
-            mtel = re.search(r'href="tel:([^"]+)"', h)
-            r = record(
-                portal=dom, id=pid, url=url, titulo=titulo,
-                tipo=tipo_norm(det.get("Tipo de inmueble") or slug), canon=canon,
-                administracion=to_int(ma.group(1)) if ma else None,
-                admin_incluida=admin_incluida((titulo or "") + " " + desc),
-                habitaciones=to_int(det.get("Alcobas") or det.get("Habitaciones")),
-                banos=to_int(det.get("Baños")),
-                area_m2=float(re.sub(r"[^\d.]", "", area.replace(",", "."))) if area and re.search(r"\d", area) else None,
-                parqueaderos=to_int(det.get("Garaje") or det.get("Parqueaderos")),
-                estrato=to_int(det.get("Estrato")), barrio=barrio, zona=zona_from_text(zb),
-                direccion=None, lat=mlat.group(1) if mlat else None, lon=mlon.group(1) if mlon else None,
-                fecha_publicacion=None, fecha_actualizacion=None, fecha_fuente=None,
-                fotos=images(h), inmobiliaria=nombre, telefono=mtel.group(1) if mtel else None,
-                descripcion=short(desc))
-            if cumple(r):
+            r, _ = ficha(c, d, nombre)
+            if r:
                 recs.append(r)
         save_part(dom.replace(".", "_"), recs)
 

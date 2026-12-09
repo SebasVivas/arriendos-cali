@@ -8,9 +8,23 @@ Página: https://sebasvivas.github.io/arriendos-cali/
 
 ## Cómo se actualiza
 
-1. Poner un JSON por fuente en `datos/` (esquema en `ESQUEMA.md`).
-2. `python3 construir.py` genera `index.html`.
-3. Commit y push: GitHub Pages publica sola.
+La búsqueda de avisos nuevos corre sola en GitHub Actions (`.github/workflows/actualizar.yml`):
+
+- Todos los días a las 6:07 a. m., hora de Colombia.
+- Cuando alguien presiona "Buscar nuevos" en la página: queda un pedido en Supabase (tabla `pedidos`)
+  y el proceso, que revisa cada 10 minutos, lo toma. Los nuevos llegan en unos 20 a 30 minutos.
+- A mano, desde la pestaña Actions del repositorio ("Run workflow").
+
+`actualizar.py` corre `recolectores/<portal>/nuevos.py` de cada portal: baja el listado fresco, abre solo
+los avisos que no conoce y agrega al final de `datos/<portal>.json` los nuevos que cumplen los criterios,
+con la fecha en que aparecieron (`descubierto`). Nunca borra ni cambia un aviso que ya estaba, así que los
+votos y marcas no se tocan. Deja el resumen en `actualizacion.json` y la página lo muestra.
+Facebook Marketplace y Renta Inmobiliaria no se automatizan: piden sesión iniciada o un navegador.
+
+Desde el Mac: `python3 actualizar.py` (o `--solo fincaraiz,ciencuadras`). Las fichas descargadas quedan en
+`.cache/`, que no se sube. `python3 recolectores/probar_acceso.py` dice qué portales responden.
+
+Para cambiar la página a mano: `python3 construir.py` genera `index.html`; luego commit y push.
 
 `oriente.json` lista los barrios que se excluyen. `notas.json` es el texto de "Lo que no está".
 
@@ -18,6 +32,7 @@ Página: https://sebasvivas.github.io/arriendos-cali/
 
 Sebastián y Daniela votan me gusta o no me gusta, y cualquiera de los dos marca un inmueble como
 "Pendiente respuesta" o "Ya no disponible". Todo se guarda en Supabase (proyecto `arriendos-cali`),
-en dos tablas: `votos` (una fila por inmueble y persona) y `estados` (una fila por inmueble, compartida).
+en tres tablas: `votos` (una fila por inmueble y persona), `estados` (una fila por inmueble, compartida)
+y `pedidos` (cada búsqueda de nuevos: pedida, buscando, lista o con error; la maneja `pedidos.py`).
 `supabase.json` tiene la URL y la clave publicable, que es pública por diseño; la clave secreta nunca va aquí.
 Sin conexión, los cambios quedan en el teléfono y se envían al volver.

@@ -1,0 +1,86 @@
+name: Buscar avisos nuevos
+
+# Busca avisos nuevos en los portales y los agrega a la pagina sin tocar los que ya estan.
+# - Todos los dias a las 6:07 a. m. (hora de Colombia).
+# - Cuando alguien presiona "Buscar nuevos" en la pagina: queda un pedido en Supabase y
+#   esta revision, cada 10 minutos, lo toma.
+# - A mano, desde la pestana Actions ("Run workflow").
+on:
+  schedule:
+    - cron: "7 11 * * *"
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: buscar-nuevos
+  cancel-in-progress: false
+
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Hay algo que buscar
+        id: pedido
+        run: python3 pedidos.py decidir --evento "${{ github.event_name }}" --cron "${{ github.event.schedule }}"
+
+      - name: Recuperar fichas ya descargadas
+        if: steps.pedido.outputs.buscar == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache
+          key: fichas-${{ github.run_id }}
+          restore-keys: fichas-
+
+      - name: Buscar avisos nuevos
+        id: buscar
+        if: steps.pedido.outputs.buscar == 'true'
+        run: python3 actualizar.py --cache .cache --sin-construir
+
+      - name: Guardar fichas para la proxima vez
+        if: always() && steps.pedido.outputs.buscar == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache
+          key: fichas-${{ github.run_id }}
+
+      - name: Publicar la pagina
+        if: steps.pedido.outputs.buscar == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUEVOS: ${{ steps.buscar.outputs.nuevos || 0 }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos actualizacion.json
+          git commit -q -m "Busqueda de avisos nuevos: $NUEVOS nuevos"
+          # Trae lo que se haya subido mientras buscaba y reconstruye la pagina encima
+          git pull -q --rebase origin main
+          python3 construir.py --hoy "$(TZ=America/Bogota date +%F)"
+          git add index.html
+          git commit -q --amend --no-edit
+          git push -q origin HEAD:main
+          sha=$(git rev-parse HEAD)
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" --silent || true
+          for i in $(seq 1 40); do
+            estado=$(gh api "repos/${{ github.repository }}/pages/builds/latest" --jq '.status + " " + .commit' || true)
+            [ "$estado" = "built $sha" ] && echo "pagina publicada" && break
+            sleep 15
+          done
+
+      - name: Cerrar el pedido
+        if: success() && steps.pedido.outputs.buscar == 'true'
+        run: >
+          python3 pedidos.py cerrar --ids "${{ steps.pedido.outputs.ids }}" --estado listo
+          --nuevos "${{ steps.buscar.outputs.nuevos || 0 }}"
+          --detalle "${{ steps.buscar.outputs.fallas && format('sin respuesta: {0}', steps.buscar.outputs.fallas) || '' }}"
+
+      - name: Marcar el pedido con error
+        if: failure() && steps.pedido.outputs.ids != ''
+        run: python3 pedidos.py cerrar --ids "${{ steps.pedido.outputs.ids }}" --estado error --detalle "fallo la corrida ${{ github.run_id }}"

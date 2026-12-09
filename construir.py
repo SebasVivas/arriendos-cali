@@ -7,6 +7,7 @@ Uso:
 
 Entrada:  datos/*.json  (un archivo por fuente, esquema en ESQUEMA.md)
 Notas:    notas.json     (lista de textos para "Lo que no está")
+Busqueda: actualizacion.json (resumen de la ultima busqueda de nuevos; opcional)
 Salida:   index.html     (pagina publicada en GitHub Pages)
 """
 import argparse
@@ -24,6 +25,7 @@ SALIDA = RAIZ / "index.html"
 SUPABASE = RAIZ / "supabase.json"   # {"url": ..., "key": ...} clave publica (publishable/anon) para los votos
 ORIENTE = RAIZ / "oriente.json"  # barrios excluidos (oriente de Cali)
 NOTAS = RAIZ / "notas.json"   # lista de textos: fuentes que no se pudieron leer, etc.
+BUSQUEDA = RAIZ / "actualizacion.json"  # resumen de la ultima busqueda de avisos nuevos (lo escribe actualizar.py)
 
 CANON_MIN, CANON_MAX = 1_200_000, 2_000_000
 ESTRATO_MIN = 3                # estrato 1 y 2 se descartan; sin dato se conserva y se marca
@@ -271,6 +273,9 @@ def fusionar(grupo):
     base = dict(grupo[0])
     base["tambien_en"] = [{"portal": g["portal"], "url": g["url"]} for g in grupo[1:]]
     base["claves"] = [clave(g) for g in grupo]
+    # Nuevo solo si ninguno de los avisos fusionados era conocido antes de la busqueda automatica
+    descubiertos = [g.get("descubierto") for g in grupo]
+    base["descubierto"] = None if None in descubiertos else min(descubiertos)
     for g in grupo[1:]:
         for campo in ("administracion", "banos", "area_m2", "parqueaderos", "estrato",
                       "barrio", "zona", "inmobiliaria", "descripcion", "direccion"):
@@ -410,6 +415,8 @@ def main():
         "por_fuente": dict(sorted(por_fuente.items(), key=lambda x: -x[1]["validos"])),
         "nombres_portal": NOMBRES_PORTAL,
         "vida_media": VIDA_MEDIA_DIAS,
+        "busqueda": json.loads(BUSQUEDA.read_text(encoding="utf-8")) if BUSQUEDA.exists() else None,
+        "nuevos": sum(1 for a in unicos if a.get("descubierto")),
     }
     datos_js = json.dumps({"meta": meta, "avisos": unicos}, ensure_ascii=False)
     datos_js = datos_js.replace("</", "<\\/")

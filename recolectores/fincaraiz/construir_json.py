@@ -129,12 +129,7 @@ def numero_pesos(s):
     return v
 
 
-def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    revisar = "--revisar" in sys.argv
-    salida = Path(args[0])
-    items = cargar(args[1:])
-
+def zonas_por_barrio(items):
     # Zona mayoritaria por barrio principal, aprendida de los avisos del propio portal que traen
     # una sola zona (todo el listado). Las etiquetas de zona del portal son ruidosas (p. ej. Pance
     # marcado "centro"), así que la zona del barrio manda si es clara (>= 70 % de los avisos).
@@ -151,7 +146,18 @@ def main():
         share = n / sum(cnt.values())
         if share >= 0.7 and (n >= 2 or share == 1.0):
             zona_barrio[loc_id] = z
+    return zona_barrio
 
+
+def convertir(items, revisar=False):
+    """Aplica los criterios y la normalización a los avisos crudos del listado (todos, para que la
+    zona por barrio se aprenda del listado completo).
+
+    Devuelve (registros, excluidos, notas, vistos): registros ordenados por fecha de publicación
+    (más reciente primero), conteo de excluidos por motivo, notas de decisiones y el conjunto de
+    ids únicos leídos.
+    """
+    zona_barrio = zonas_por_barrio(items)
     vistos = set()
     out = []
     excluidos = collections.Counter()
@@ -307,6 +313,16 @@ def main():
                 notas.append(f"{pid}: ficha con habitaciones 0; {manual['nota']}")
 
     out.sort(key=lambda r: (r["fecha_publicacion"] or "", r["id"]), reverse=True)
+    return out, excluidos, notas, vistos
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    revisar = "--revisar" in sys.argv
+    salida = Path(args[0])
+    items = cargar(args[1:])
+    out, excluidos, notas, vistos = convertir(items, revisar)
+
     salida.parent.mkdir(parents=True, exist_ok=True)
     salida.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
 
