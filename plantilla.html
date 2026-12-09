@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Arriendos en Cali · 2+ habitaciones · $1,2 a $2 millones</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+  :root {
+    --fondo: #f5f3ee; --papel: #ffffff; --tinta: #1d2125; --suave: #5d646c; --linea: #e3dfd6;
+    --acento: #1f6650; --acento-claro: #e3efe9;
+    --f0: #17794a; --f1: #4d8f3a; --f2: #b7791f; --f3: #8a8f96; --f4: #b5b9bf;
+    --radio: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  a { color: var(--acento); }
+  .envoltura { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+
+  header.cab { padding: 36px 0 20px; }
+  .cab h1 { margin: 0 0 6px; font-size: clamp(26px, 3.4vw, 38px); letter-spacing: -0.02em; line-height: 1.15; }
+  .cab p.sub { margin: 0; color: var(--suave); font-size: 16px; max-width: 760px; }
+  .cifras { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .cifra { background: var(--papel); border: 1px solid var(--linea); border-radius: 12px; padding: 10px 16px; min-width: 130px; }
+  .cifra b { display: block; font-size: 22px; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .cifra span { color: var(--suave); font-size: 13px; }
+
+  .barra { position: sticky; top: 0; z-index: 500; background: rgba(245,243,238,.94); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--linea); }
+  .barra .envoltura { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding-top: 12px; padding-bottom: 12px; }
+  .campo { display: flex; flex-direction: column; gap: 3px; }
+  .campo label { font-size: 12px; color: var(--suave); font-weight: 600; letter-spacing: .02em; }
+  select, input[type=search] { font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid var(--linea);
+    border-radius: 9px; background: var(--papel); color: var(--tinta); min-height: 36px; }
+  input[type=search] { width: 190px; }
+  input[type=range] { width: 160px; accent-color: var(--acento); }
+  .rango-valor { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .chk { display: flex; align-items: center; gap: 6px; font-size: 14px; margin-top: 16px; }
+  .vistas { margin-left: auto; display: flex; border: 1px solid var(--linea); border-radius: 10px; overflow: hidden; margin-top: 16px; }
+  .vistas button { font: inherit; font-size: 14px; border: 0; background: var(--papel); padding: 7px 14px; cursor: pointer; color: var(--tinta); }
+  .vistas button[aria-pressed=true] { background: var(--acento); color: #fff; }
+  .conteo { font-size: 14px; color: var(--suave); padding: 14px 0 4px; }
+
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; padding: 10px 0 40px; }
+  .tarjeta { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); overflow: hidden;
+    display: flex; flex-direction: column; transition: box-shadow .2s ease, transform .2s ease; }
+  .tarjeta:hover { box-shadow: 0 10px 28px rgba(29,33,37,.10); transform: translateY(-2px); }
+  .galeria { position: relative; aspect-ratio: 4 / 3; background: #e9e6df; overflow: hidden; cursor: zoom-in; }
+  .galeria img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .sinfoto { position: absolute; inset: 0; display: grid; place-items: center; color: var(--suave); font-size: 14px; text-align: center; padding: 20px; }
+  .flecha { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%;
+    border: 0; background: rgba(255,255,255,.92); color: var(--tinta); font-size: 18px; line-height: 1; cursor: pointer;
+    display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.15); opacity: 0; transition: opacity .15s; }
+  .galeria:hover .flecha, .flecha:focus-visible { opacity: 1; }
+  @media (hover: none) { .flecha { opacity: 1; } }
+  .flecha.izq { left: 10px; } .flecha.der { right: 10px; }
+  .contador { position: absolute; right: 10px; bottom: 10px; background: rgba(0,0,0,.62); color: #fff; font-size: 12px;
+    padding: 2px 8px; border-radius: 20px; font-variant-numeric: tabular-nums; }
+  .etiquetas { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .etq { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 20px; background: rgba(255,255,255,.95); color: var(--tinta); }
+  .etq.fresca { color: #fff; }
+  .puesto { position: absolute; right: 10px; top: 10px; background: var(--tinta); color: #fff; font-size: 12px; font-weight: 700;
+    padding: 3px 9px; border-radius: 20px; font-variant-numeric: tabular-nums; }
+
+  .cuerpo { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .precio { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .precio small { font-size: 13px; font-weight: 500; color: var(--suave); }
+  .admin { font-size: 13px; color: var(--suave); font-variant-numeric: tabular-nums; }
+  .admin .alerta { color: #a4461f; font-weight: 600; }
+  .datos { display: flex; flex-wrap: wrap; gap: 6px; }
+  .dato { font-size: 13px; background: #f1efe9; border-radius: 8px; padding: 3px 9px; font-variant-numeric: tabular-nums; }
+  .titulo { font-size: 14px; font-weight: 600; margin: 0; line-height: 1.35; }
+  .lugar { font-size: 14px; color: var(--suave); margin: 0; }
+  .desc { font-size: 13px; color: var(--suave); margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .pie { margin-top: auto; padding-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+  .puntaje { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--suave); }
+  .medidor { flex: 1; height: 6px; background: #ece9e2; border-radius: 6px; overflow: hidden; display: flex; }
+  .medidor i { display: block; height: 100%; }
+  .medidor i.r { background: var(--acento); } .medidor i.a { background: #8fbfae; }
+  .enlaces { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .boton { display: inline-block; text-decoration: none; background: var(--acento); color: #fff; font-size: 14px; font-weight: 600;
+    padding: 8px 14px; border-radius: 9px; }
+  .boton:hover { background: #18523f; }
+  .tambien { font-size: 13px; color: var(--suave); }
+  .fecha { font-size: 12px; color: var(--suave); }
+
+  #mapa { height: calc(100vh - 150px); min-height: 480px; border-radius: var(--radio); border: 1px solid var(--linea); margin: 10px 0 40px; }
+  .popup img { width: 220px; height: 150px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 6px; }
+  .popup b { font-size: 15px; }
+  .vacio { padding: 60px 0; text-align: center; color: var(--suave); }
+
+  .metodo { border-top: 1px solid var(--linea); padding: 28px 0 60px; color: var(--suave); font-size: 14px; }
+  .metodo h2 { color: var(--tinta); font-size: 18px; margin: 0 0 10px; }
+  .metodo h3 { color: var(--tinta); font-size: 15px; margin: 18px 0 6px; }
+  .metodo table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .metodo td, .metodo th { padding: 4px 16px 4px 0; text-align: left; border-bottom: 1px solid var(--linea); }
+  .metodo th { color: var(--tinta); font-weight: 600; }
+  .metodo ul { padding-left: 18px; margin: 6px 0; }
+  .metodo p { max-width: 820px; }
+
+  .caja { position: fixed; inset: 0; background: rgba(12,14,16,.92); z-index: 2000; display: none; align-items: center; justify-content: center; }
+  .caja.abierta { display: flex; }
+  .caja img { max-width: 92vw; max-height: 86vh; object-fit: contain; border-radius: 6px; }
+  .caja button { position: absolute; background: rgba(255,255,255,.14); color: #fff; border: 0; width: 48px; height: 48px;
+    border-radius: 50%; font-size: 22px; cursor: pointer; }
+  .caja button:hover { background: rgba(255,255,255,.26); }
+  .caja .cerrar { top: 18px; right: 18px; } .caja .izq { left: 18px; top: 50%; } .caja .der { right: 18px; top: 50%; }
+  .caja .leyenda { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; color: #e8e8e8; font-size: 14px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 640px) { .vistas { margin-left: 0; } input[type=search] { width: 150px; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="cab envoltura">
+  <h1>Arriendos en Cali</h1>
+  <p class="sub">Casas y apartamentos con 2 o más habitaciones, canon entre $1.200.000 y $2.000.000, estrato 3 o más y fuera del oriente de Cali, reunidos de varios portales.
+    El orden da más peso a lo publicado hace poco. Corte: <b id="corte"></b>.</p>
+  <div class="cifras" id="cifras"></div>
+</header>
+
+<nav class="barra" aria-label="Filtros">
+  <div class="envoltura">
+    <div class="campo"><label for="f-busca">Barrio o texto</label><input type="search" id="f-busca" placeholder="Ej. Valle del Lili"></div>
+    <div class="campo"><label for="f-orden">Ordenar por</label>
+      <select id="f-orden">
+        <option value="puntaje">Puntaje (recencia + ajuste)</option>
+        <option value="reciente">Más reciente</option>
+        <option value="barato">Menor total mensual</option>
+        <option value="area">Mayor área</option>
+      </select></div>
+    <div class="campo"><label for="f-dias">Publicado</label>
+      <select id="f-dias">
+        <option value="0">Cualquier fecha</option>
+        <option value="3">Últimos 3 días</option>
+        <option value="7">Última semana</option>
+        <option value="14">Últimas 2 semanas</option>
+        <option value="30">Último mes</option>
+      </select></div>
+    <div class="campo"><label for="f-zona">Zona</label><select id="f-zona"><option value="">Todas</option></select></div>
+    <div class="campo"><label for="f-hab">Habitaciones</label>
+      <select id="f-hab"><option value="2">2 o más</option><option value="3">3 o más</option><option value="4">4 o más</option></select></div>
+    <div class="campo"><label for="f-estrato">Estrato</label>
+      <select id="f-estrato"><option value="3">3 o más (incluye sin dato)</option><option value="3d">3 o más, solo con dato</option><option value="4">4 o más</option><option value="5">5 o más</option></select></div>
+    <div class="campo"><label for="f-tipo">Tipo</label>
+      <select id="f-tipo"><option value="">Casa o apartamento</option><option value="apartamento">Apartamento</option><option value="casa">Casa</option></select></div>
+    <div class="campo"><label for="f-fuente">Fuente</label><select id="f-fuente"><option value="">Todas</option></select></div>
+    <div class="campo"><label for="f-max">Total mensual máx. <span class="rango-valor" id="f-max-v"></span></label>
+      <input type="range" id="f-max" min="1200000" max="2600000" step="50000" value="2600000"></div>
+    <label class="chk"><input type="checkbox" id="f-fecha"> Solo con fecha</label>
+    <div class="vistas" role="group" aria-label="Vista">
+      <button type="button" id="v-tarjetas" aria-pressed="true">Tarjetas</button>
+      <button type="button" id="v-mapa" aria-pressed="false">Mapa</button>
+    </div>
+  </div>
+</nav>
+
+<main class="envoltura">
+  <div class="conteo" id="conteo" aria-live="polite"></div>
+  <div class="rejilla" id="rejilla"></div>
+  <div id="mapa" hidden></div>
+  <div class="vacio" id="vacio" hidden>Ningún aviso cumple esos filtros.</div>
+</main>
+
+<section class="metodo envoltura" id="metodo">
+  <h2>Cómo se armó esta lista</h2>
+  <p>Se revisaron los portales públicos de arriendo y se filtró: municipio de Cali, arriendo mensual (no por días), casa o apartamento,
+    2 o más habitaciones, canon entre $1.200.000 y $2.000.000 y estrato 3 o más. Se excluye el oriente de Cali: comunas 7, 8, 11, 12, 13, 14,
+    15, 16 y 21 (Distrito de Aguablanca, Ciudad Córdoba, Mariano Ramos, Ciudad 2000, Desepaz, Alfonso López, Villacolombia y vecinos),
+    identificado por barrio o, si el aviso no lo trae, por coordenadas. Los avisos que no informan estrato se conservan y se marcan. El mismo inmueble publicado en varios portales aparece una sola vez,
+    con enlaces a los demás ("También en").</p>
+  <h3>Puntaje (0 a 100)</h3>
+  <ul>
+    <li><b>Recencia, 60 %.</b> Vale 1 el día de la publicación y se reduce a la mitad cada <span id="vm"></span> días
+      (a los 14 días vale 0,5; a los 28, 0,25). Si el portal no muestra fecha, vale 0 y el aviso queda abajo.</li>
+    <li><b>Ajuste, 40 %.</b> Total mensual (canon + administración) frente al tope de $2.000.000, habitaciones, baños y área.
+      Lo que el aviso no informa cuenta como un valor medio.</li>
+  </ul>
+  <p>La fecha es la de publicación que muestra el portal. Cuando solo hay fecha de actualización, se usa esa y se marca. En Facebook la fecha
+    es aproximada ("hace 3 días").</p>
+  <h3>Avisos por fuente</h3>
+  <table id="tabla-fuentes"><thead><tr><th>Fuente</th><th>Leídos</th><th>Dentro del filtro</th></tr></thead><tbody></tbody></table>
+  <h3>Lo que no está</h3>
+  <div id="notas"></div>
+  <p>Precios, fotos y disponibilidad cambian a diario: antes de visitar o pagar algo, confirma en el aviso original. Nunca consignes dinero
+    para "separar" un inmueble sin haberlo visto y sin contrato.</p>
+</section>
+
+<div class="caja" id="caja" role="dialog" aria-modal="true" aria-label="Fotos">
+  <img id="caja-img" alt="">
+  <button class="cerrar" id="caja-cerrar" aria-label="Cerrar">&times;</button>
+  <button class="izq" id="caja-izq" aria-label="Foto anterior">&#8249;</button>
+  <button class="der" id="caja-der" aria-label="Foto siguiente">&#8250;</button>
+  <div class="leyenda" id="caja-leyenda"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const DATOS = /*__DATOS__*/null;
+const NOTAS = /*__NOTAS__*/[];
+const $ = s => document.querySelector(s);
+const pesos = n => "$" + Math.round(n).toLocaleString("es-CO");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+
+function hace(d) {
+  if (d === null || d === undefined) return "Sin fecha";
+  if (d === 0) return "Hoy";
+  if (d === 1) return "Ayer";
+  if (d < 60) return `Hace ${d} días`;
+  const m = Math.round(d / 30);
+  return `Hace ${m} meses`;
+}
+function colorFresco(d) {
+  if (d === null || d === undefined) return "var(--f4)";
+  if (d <= 3) return "var(--f0)";
+  if (d <= 14) return "var(--f1)";
+  if (d <= 30) return "var(--f2)";
+  return "var(--f3)";
+}
+
+const avisos = DATOS.avisos;
+avisos.forEach((a, i) => { a._rank = i + 1; a._busca = [a.barrio, a.zona, a.titulo, a.descripcion, a.direccion, a.inmobiliaria].join(" ").toLowerCase(); });
+
+// Cabecera
+$("#corte").textContent = DATOS.meta.corte_texto;
+$("#vm").textContent = DATOS.meta.vida_media;
+const conFecha = avisos.filter(a => a.dias !== null);
+const semana = conFecha.filter(a => a.dias <= 7).length;
+const fuentesActivas = Object.values(DATOS.meta.por_fuente).filter(v => v.validos > 0).length;
+$("#cifras").innerHTML = [
+  [avisos.length, "inmuebles únicos"],
+  [semana, "publicados esta semana"],
+  [fuentesActivas, "fuentes con resultados"],
+  [DATOS.meta.duplicados_fusionados, "duplicados unidos"],
+].map(([n, t]) => `<div class="cifra"><b>${n}</b><span>${t}</span></div>`).join("");
+
+// Opciones de filtros
+const zonas = [...new Set(avisos.map(a => a.zona).filter(Boolean))].sort();
+$("#f-zona").innerHTML += zonas.map(z => `<option value="${esc(z)}">${esc(cap(z))}</option>`).join("");
+const fuentes = [...new Set(avisos.flatMap(a => [a.portal, ...(a.tambien_en || []).map(t => t.portal)]))].sort();
+const nombre = p => DATOS.meta.nombres_portal[p] || p;
+$("#f-fuente").innerHTML += fuentes.map(p => `<option value="${esc(p)}">${esc(nombre(p))}</option>`).join("");
+
+// Tabla de fuentes y notas
+$("#tabla-fuentes tbody").innerHTML = Object.entries(DATOS.meta.por_fuente)
+  .map(([f, v]) => `<tr><td>${esc(nombre(f))}</td><td>${v.leidos}</td><td>${v.validos}</td></tr>`).join("");
+$("#notas").innerHTML = NOTAS.length ? "<ul>" + NOTAS.map(n => `<li>${esc(n)}</li>`).join("") + "</ul>" : "<p>Sin observaciones.</p>";
+
+// Filtrado
+const ctrl = ["#f-busca", "#f-orden", "#f-dias", "#f-zona", "#f-hab", "#f-estrato", "#f-tipo", "#f-fuente", "#f-max", "#f-fecha"];
+function filtrados() {
+  const q = $("#f-busca").value.trim().toLowerCase();
+  const dias = +$("#f-dias").value, zona = $("#f-zona").value, hab = +$("#f-hab").value;
+  const tipo = $("#f-tipo").value, fuente = $("#f-fuente").value, max = +$("#f-max").value;
+  const soloFecha = $("#f-fecha").checked;
+  const est = $("#f-estrato").value, estMin = parseInt(est), estDato = est.endsWith("d") || estMin > 3;
+  let r = avisos.filter(a =>
+    (!q || a._busca.includes(q)) &&
+    (!dias || (a.dias !== null && a.dias <= dias)) &&
+    (!zona || a.zona === zona) &&
+    a.habitaciones >= hab &&
+    (a.estrato ? a.estrato >= estMin : !estDato) &&
+    (!tipo || (a.tipo || "").toLowerCase().includes(tipo)) &&
+    (!fuente || a.portal === fuente || (a.tambien_en || []).some(t => t.portal === fuente)) &&
+    (max >= 2600000 || a.total_mes <= max) &&
+    (!soloFecha || a.dias !== null));
+  const orden = $("#f-orden").value;
+  const sinf = 1e9;
+  if (orden === "reciente") r.sort((a, b) => (a.dias ?? sinf) - (b.dias ?? sinf) || b.puntaje - a.puntaje);
+  else if (orden === "barato") r.sort((a, b) => a.total_mes - b.total_mes);
+  else if (orden === "area") r.sort((a, b) => (b.area_m2 || 0) - (a.area_m2 || 0));
+  else r.sort((a, b) => b.puntaje - a.puntaje);
+  return r;
+}
+
+function tarjeta(a) {
+  const fotos = a.fotos || [];
+  const tipo = cap((a.tipo || "inmueble").toLowerCase());
+  let admin;
+  if (a.admin_incluida) admin = "Administración incluida";
+  else if (a.administracion) admin = `+ ${pesos(a.administracion)} admin. = <b>${pesos(a.total_mes)}</b> al mes` +
+      (a.total_mes > 2000000 ? ` <span class="alerta">(pasa de $2.000.000)</span>` : "");
+  else admin = "Administración no informada";
+  const datos = [
+    `${a.habitaciones} hab.`, a.banos ? `${a.banos} baño${a.banos > 1 ? "s" : ""}` : null,
+    a.area_m2 ? `${Math.round(a.area_m2)} m²` : null, a.estrato ? `Estrato ${a.estrato}` : `<span style="color:#a4461f">Estrato no informado</span>`,
+    a.parqueaderos ? `${a.parqueaderos} parq.` : null,
+  ].filter(Boolean).map(t => `<span class="dato">${t}</span>`).join("");
+  const lugar = [a.barrio, a.zona ? cap(a.zona) : null].filter(Boolean).join(" · ") || "Barrio no informado";
+  const tambien = (a.tambien_en || []).map(t => `<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.nombre)}</a>`).join(", ");
+  const fechaTxt = a.fecha_texto ? `${a.fecha_es_actualizacion ? "Actualizado" : "Publicado"} el ${a.fecha_texto}` : "El portal no muestra fecha";
+  const r = Math.round(60 * a.recencia), j = Math.round(40 * a.ajuste);
+  return `<article class="tarjeta" data-id="${a._rank}">
+    <div class="galeria" data-i="0" tabindex="0" aria-label="Fotos del aviso ${a._rank}">
+      ${fotos.length ? `<img src="${esc(fotos[0])}" alt="${esc(tipo)} en ${esc(lugar)}" loading="lazy" referrerpolicy="no-referrer">` : ""}
+      <div class="sinfoto" ${fotos.length ? "hidden" : ""}>Sin fotos disponibles.<br>Míralas en el aviso original.</div>
+      <div class="etiquetas"><span class="etq fresca" style="background:${colorFresco(a.dias)}">${hace(a.dias)}</span><span class="etq">${esc(tipo)}</span></div>
+      <span class="puesto" title="Posición por puntaje">#${a._rank}</span>
+      ${fotos.length > 1 ? `<button class="flecha izq" aria-label="Foto anterior">&#8249;</button><button class="flecha der" aria-label="Foto siguiente">&#8250;</button>` : ""}
+      ${fotos.length ? `<span class="contador">1 / ${fotos.length}</span>` : ""}
+    </div>
+    <div class="cuerpo">
+      <div class="precio">${pesos(a.canon)} <small>canon mensual</small></div>
+      <div class="admin">${admin}</div>
+      <div class="datos">${datos}</div>
+      <p class="lugar">${esc(lugar)}</p>
+      ${a.titulo ? `<p class="titulo">${esc(a.titulo)}</p>` : ""}
+      ${a.descripcion ? `<p class="desc">${esc(a.descripcion)}</p>` : ""}
+      <div class="pie">
+        <div class="puntaje" title="Recencia ${r} de 60 · Ajuste ${j} de 40">
+          <span><b style="color:var(--tinta)">${Math.round(a.puntaje)}</b>/100</span>
+          <span class="medidor"><i class="r" style="width:${r}%"></i><i class="a" style="width:${j}%"></i></span>
+        </div>
+        <div class="fecha">${fechaTxt}${a.inmobiliaria ? " · " + esc(a.inmobiliaria) : ""}</div>
+        <div class="enlaces"><a class="boton" href="${esc(a.url)}" target="_blank" rel="noopener">Ver en ${esc(a.portal_nombre)}</a>
+          ${tambien ? `<span class="tambien">También en ${tambien}</span>` : ""}</div>
+      </div>
+    </div>
+  </article>`;
+}
+
+let lista = [];
+const porRank = new Map(avisos.map(a => [a._rank, a]));
+function pintar() {
+  lista = filtrados();
+  $("#conteo").textContent = `${lista.length} de ${avisos.length} inmuebles`;
+  $("#vacio").hidden = lista.length > 0;
+  if (!$("#rejilla").hidden) $("#rejilla").innerHTML = lista.map(tarjeta).join("");
+  if (!$("#mapa").hidden) pintarMapa();
+  const v = +$("#f-max").value;
+  $("#f-max-v").textContent = v >= 2600000 ? "sin tope" : pesos(v);
+}
+ctrl.forEach(s => $(s).addEventListener(s === "#f-busca" || s === "#f-max" ? "input" : "change", pintar));
+
+// Galeria en tarjeta
+function mostrarFoto(gal, a, i) {
+  const n = a.fotos.length; i = (i + n) % n;
+  gal.dataset.i = i;
+  const img = gal.querySelector("img"); img.src = a.fotos[i];
+  gal.querySelector(".sinfoto").hidden = true; img.hidden = false;
+  gal.querySelector(".contador").textContent = `${i + 1} / ${n}`;
+}
+$("#rejilla").addEventListener("click", e => {
+  const gal = e.target.closest(".galeria"); if (!gal) return;
+  const a = porRank.get(+gal.closest(".tarjeta").dataset.id); if (!a.fotos.length) return;
+  const i = +gal.dataset.i;
+  if (e.target.closest(".flecha.izq")) return mostrarFoto(gal, a, i - 1);
+  if (e.target.closest(".flecha.der")) return mostrarFoto(gal, a, i + 1);
+  abrirCaja(a, i);
+});
+$("#rejilla").addEventListener("error", e => {
+  if (e.target.tagName !== "IMG") return;
+  const gal = e.target.closest(".galeria"); const a = porRank.get(+gal.closest(".tarjeta").dataset.id);
+  const i = +gal.dataset.i;
+  if (a.fotos.length > 1 && !e.target.dataset.reintento) { e.target.dataset.reintento = "1"; return mostrarFoto(gal, a, i + 1); }
+  e.target.hidden = true; gal.querySelector(".sinfoto").hidden = false;
+}, true);
+
+// Caja de fotos
+let caja = { a: null, i: 0 };
+function abrirCaja(a, i) { caja = { a, i }; $("#caja").classList.add("abierta"); fotoCaja(0); $("#caja-cerrar").focus(); }
+function fotoCaja(d) {
+  const n = caja.a.fotos.length; caja.i = (caja.i + d + n) % n;
+  $("#caja-img").src = caja.a.fotos[caja.i];
+  $("#caja-leyenda").textContent = `${caja.i + 1} de ${n} · ${pesos(caja.a.canon)} · ${caja.a.barrio || ""}`;
+}
+function cerrarCaja() { $("#caja").classList.remove("abierta"); }
+$("#caja-cerrar").onclick = cerrarCaja; $("#caja-izq").onclick = () => fotoCaja(-1); $("#caja-der").onclick = () => fotoCaja(1);
+$("#caja").addEventListener("click", e => { if (e.target.id === "caja") cerrarCaja(); });
+document.addEventListener("keydown", e => {
+  if (!$("#caja").classList.contains("abierta")) return;
+  if (e.key === "Escape") cerrarCaja(); if (e.key === "ArrowLeft") fotoCaja(-1); if (e.key === "ArrowRight") fotoCaja(1);
+});
+
+// Mapa
+let mapa = null, capa = null;
+function pintarMapa() {
+  if (!window.L) { $("#mapa").textContent = "No se pudo cargar el mapa."; return; }
+  if (!mapa) {
+    mapa = L.map("mapa").setView([3.43, -76.52], 12);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(mapa);
+  }
+  if (capa) capa.remove();
+  capa = L.layerGroup().addTo(mapa);
+  const puntos = lista.filter(a => a.lat && a.lon && a.lat > 3.2 && a.lat < 3.6 && a.lon > -76.7 && a.lon < -76.4);
+  puntos.forEach(a => {
+    L.circleMarker([a.lat, a.lon], { radius: 8, weight: 2, color: "#fff", fillColor: getComputedStyle(document.documentElement).getPropertyValue(colorFresco(a.dias).slice(4, -1)).trim(), fillOpacity: .95 })
+      .bindPopup(`<div class="popup">${a.fotos[0] ? `<img src="${esc(a.fotos[0])}" referrerpolicy="no-referrer" alt="">` : ""}
+        <b>${pesos(a.canon)}</b> · ${a.habitaciones} hab.${a.area_m2 ? " · " + Math.round(a.area_m2) + " m²" : ""}<br>
+        ${esc(a.barrio || "")} · ${hace(a.dias)}<br><a href="${esc(a.url)}" target="_blank" rel="noopener">Ver en ${esc(a.portal_nombre)}</a></div>`)
+      .addTo(capa);
+  });
+  $("#conteo").textContent = `${lista.length} de ${avisos.length} inmuebles · ${puntos.length} con ubicación en el mapa`;
+  setTimeout(() => mapa.invalidateSize(), 50);
+}
+function vista(cual) {
+  const m = cual === "mapa";
+  $("#v-mapa").setAttribute("aria-pressed", m); $("#v-tarjetas").setAttribute("aria-pressed", !m);
+  $("#mapa").hidden = !m; $("#rejilla").hidden = m; pintar();
+}
+$("#v-mapa").onclick = () => vista("mapa"); $("#v-tarjetas").onclick = () => vista("tarjetas");
+pintar();
+</script>
+</body>
+</html>
