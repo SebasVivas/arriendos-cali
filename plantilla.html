@@ -126,6 +126,113 @@
   .caja button:hover { background: rgba(255,255,255,.26); }
   .caja .cerrar { top: 18px; right: 18px; } .caja .izq { left: 18px; top: 50%; } .caja .der { right: 18px; top: 50%; }
   .caja .leyenda { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; color: #e8e8e8; font-size: 14px; }
+
+  /* ---------- Votos: persona, pestanas, botones ---------- */
+  .barra .fila1 { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding-top: 10px; padding-bottom: 8px; }
+  .persona { display: flex; align-items: center; gap: 8px; }
+  .persona-et { font-size: 12px; color: var(--suave); font-weight: 600; }
+  .seg { display: flex; border: 1px solid var(--linea); border-radius: 10px; overflow: hidden; background: var(--papel); }
+  .seg button { font: inherit; font-size: 14px; border: 0; background: transparent; padding: 7px 14px; cursor: pointer; color: var(--tinta); min-height: 36px; }
+  .seg button[aria-pressed=true] { background: var(--tinta); color: #fff; }
+  .barra .vistas { margin-left: auto; margin-top: 0; }
+  .pestanas { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; width: 100%; padding-bottom: 2px; }
+  .pestanas::-webkit-scrollbar { display: none; }
+  .pestanas button { flex: none; font: inherit; font-size: 14px; border: 1px solid var(--linea); background: var(--papel); color: var(--tinta);
+    padding: 6px 12px; border-radius: 20px; cursor: pointer; min-height: 34px; white-space: nowrap; }
+  .pestanas button b { font-weight: 600; color: var(--suave); margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .pestanas button[aria-selected=true] { background: var(--acento); border-color: var(--acento); color: #fff; }
+  .pestanas button[aria-selected=true] b { color: #d6ebe2; }
+  .pestanas button.potentes:not([aria-selected=true]) { border-color: #9cc9b5; }
+  .sync { font-size: 12px; color: var(--suave); }
+  .sync.error { color: #a4461f; font-weight: 600; }
+  .b-filtros { display: none; font: inherit; font-size: 14px; border: 1px solid var(--linea); background: var(--papel); border-radius: 10px; padding: 7px 12px; cursor: pointer; min-height: 36px; }
+  .barra .filtros { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding-top: 4px; padding-bottom: 12px; }
+
+  .votar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .b-voto { font: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 42px; border-radius: 10px; cursor: pointer; background: var(--papel); transition: background .15s, color .15s, border-color .15s; }
+  .b-voto svg { width: 18px; height: 18px; flex: none; }
+  .b-voto.no { border: 1.5px solid #e2c2b8; color: #a4461f; }
+  .b-voto.si { border: 1.5px solid #a9d3c0; color: #17794a; }
+  .b-voto.no.on { background: #b4442c; border-color: #b4442c; color: #fff; }
+  .b-voto.si.on { background: #17794a; border-color: #17794a; color: #fff; }
+  .otro-voto { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 20px; background: #f1efe9; color: var(--suave); }
+  .chip.like { background: #e3f2ea; color: #17794a; }
+  .chip.dislike { background: #f7e6e1; color: #a4461f; }
+  .chip.potente { background: #17794a; color: #fff; }
+  .etq.potente { background: #17794a; color: #fff; }
+  .tarjeta.saliendo { opacity: 0; transform: scale(.97); transition: opacity .22s, transform .22s; }
+  .mas { display: block; margin: 0 auto 40px; font: inherit; font-size: 15px; font-weight: 600; padding: 10px 22px; border-radius: 10px;
+    border: 1px solid var(--linea); background: var(--papel); cursor: pointer; }
+
+  /* ---------- Vista Deslizar ---------- */
+  #mazo { max-width: 480px; margin: 6px auto 60px; }
+  .pila { position: relative; height: min(64vh, 600px); min-height: 380px; }
+  .sw { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; background: #e9e6df; box-shadow: 0 10px 30px rgba(29,33,37,.16);
+    touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; will-change: transform; transition: transform .25s ease, opacity .25s ease; }
+  .sw.atras { transform: scale(.95) translateY(10px); opacity: .9; pointer-events: none; box-shadow: none; }
+  .sw:active { cursor: grabbing; }
+  .sw img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; }
+  .sw .sinfoto { background: #e9e6df; }
+  .barras { position: absolute; left: 10px; right: 10px; top: 8px; display: flex; gap: 4px; }
+  .barras i { flex: 1; height: 3px; border-radius: 3px; background: rgba(255,255,255,.45); }
+  .barras i.on { background: #fff; }
+  .sw .etiquetas { top: 20px; }
+  .sello { position: absolute; top: 46px; font-size: 26px; font-weight: 800; letter-spacing: .04em; padding: 4px 12px; border: 4px solid; border-radius: 10px;
+    opacity: 0; text-transform: uppercase; background: rgba(255,255,255,.85); }
+  .sello.si { left: 18px; color: #17794a; transform: rotate(-12deg); }
+  .sello.no { right: 18px; color: #b4442c; transform: rotate(12deg); }
+  .sw-resumen { position: absolute; left: 0; right: 0; bottom: 0; padding: 60px 16px 14px; color: #fff;
+    background: linear-gradient(to top, rgba(0,0,0,.78), rgba(0,0,0,.45) 55%, transparent); }
+  .sw-precio { font-size: 28px; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .sw-precio small { font-size: 14px; font-weight: 500; opacity: .85; }
+  .sw-linea { font-size: 15px; opacity: .95; }
+  .botonera { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 16px 0 6px; }
+  .d-btn { width: 64px; height: 64px; border-radius: 50%; border: 0; background: var(--papel); cursor: pointer; display: grid; place-items: center;
+    box-shadow: 0 4px 14px rgba(29,33,37,.14); transition: transform .12s; }
+  .d-btn:active { transform: scale(.92); }
+  .d-btn svg { width: 30px; height: 30px; }
+  .d-btn.no { color: #b4442c; } .d-btn.si { color: #17794a; }
+  .d-btn.mini { width: 46px; height: 46px; color: var(--suave); } .d-btn.mini svg { width: 22px; height: 22px; }
+  .d-btn:disabled { opacity: .35; cursor: default; }
+  .d-pos { text-align: center; font-size: 13px; color: var(--suave); font-variant-numeric: tabular-nums; }
+  .d-ayuda { text-align: center; font-size: 12px; color: var(--suave); margin-top: 2px; }
+  .detalle { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); padding: 14px 16px; margin-top: 14px;
+    display: flex; flex-direction: column; gap: 8px; }
+  .detalle .desc { -webkit-line-clamp: 8; }
+  .fin-mazo { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 30px; border: 2px dashed var(--linea);
+    border-radius: 18px; color: var(--suave); }
+  .fin-mazo b { display: block; color: var(--tinta); font-size: 18px; margin-bottom: 6px; }
+
+  /* ---------- Modal y aviso ---------- */
+  .modal { position: fixed; inset: 0; z-index: 3000; background: rgba(20,22,24,.55); display: grid; place-items: center; padding: 20px; }
+  .modal-caja { background: var(--papel); border-radius: 18px; padding: 26px 24px; max-width: 380px; width: 100%; text-align: center; }
+  .modal-caja h2 { margin: 0 0 6px; font-size: 22px; }
+  .modal-caja p { margin: 0 0 18px; color: var(--suave); font-size: 14px; }
+  .modal-botones { display: grid; gap: 10px; }
+  .modal-botones button { font: inherit; font-size: 17px; font-weight: 600; padding: 14px; border-radius: 12px; border: 1px solid var(--linea);
+    background: var(--fondo); cursor: pointer; }
+  .modal-botones button:hover { border-color: var(--acento); color: var(--acento); }
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); background: var(--tinta); color: #fff; padding: 12px 18px;
+    border-radius: 12px; font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 2500;
+    max-width: calc(100vw - 32px); text-align: center; }
+  .toast.ver { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 760px) {
+    header.cab { padding: 20px 0 12px; }
+    .cab p.sub { font-size: 14px; }
+    .cifra { min-width: 0; padding: 8px 12px; } .cifra b { font-size: 18px; }
+    .envoltura { padding: 0 14px; }
+    .b-filtros { display: inline-block; }
+    .barra .filtros { display: none; }
+    .barra .filtros.abiertos { display: flex; }
+    .persona-et { display: none; }
+    .vistas button, .seg button { padding: 7px 10px; }
+    .rejilla { grid-template-columns: 1fr; }
+    .pila { height: min(60vh, 560px); }
+  }
+
   [hidden] { display: none !important; }
   @media (max-width: 640px) { .vistas { margin-left: 0; } input[type=search] { width: 150px; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -139,8 +246,25 @@
   <div class="cifras" id="cifras"></div>
 </header>
 
-<nav class="barra" aria-label="Filtros">
-  <div class="envoltura">
+<nav class="barra" aria-label="Vistas y filtros">
+  <div class="envoltura fila1">
+    <div class="persona">
+      <span class="persona-et">Viendo como</span>
+      <div class="seg" role="group" aria-label="Quién está viendo">
+        <button type="button" data-p="sebastian" aria-pressed="false">Sebastián</button>
+        <button type="button" data-p="daniela" aria-pressed="false">Daniela</button>
+      </div>
+    </div>
+    <span class="sync" id="sync" aria-live="polite"></span>
+    <div class="vistas seg" role="group" aria-label="Vista">
+      <button type="button" id="v-tarjetas" aria-pressed="true">Tarjetas</button>
+      <button type="button" id="v-mazo" aria-pressed="false">Deslizar</button>
+      <button type="button" id="v-mapa" aria-pressed="false">Mapa</button>
+    </div>
+    <button type="button" class="b-filtros" id="b-filtros" aria-expanded="false" aria-controls="filtros">Filtros</button>
+    <div class="pestanas" id="pestanas" role="tablist" aria-label="Listas"></div>
+  </div>
+  <div class="envoltura filtros" id="filtros">
     <div class="campo"><label for="f-busca">Barrio o texto</label><input type="search" id="f-busca" placeholder="Ej. Valle del Lili"></div>
     <div class="campo"><label for="f-orden">Ordenar por</label>
       <select id="f-orden">
@@ -170,18 +294,26 @@
     <div class="campo"><label for="f-max">Total mensual máx. <span class="rango-valor" id="f-max-v"></span></label>
       <input type="range" id="f-max" min="1200000" max="2600000" step="50000" value="2600000"></div>
     <label class="chk"><input type="checkbox" id="f-fecha"> Solo con fecha</label>
-    <div class="vistas" role="group" aria-label="Vista">
-      <button type="button" id="v-tarjetas" aria-pressed="true">Tarjetas</button>
-      <button type="button" id="v-mapa" aria-pressed="false">Mapa</button>
-    </div>
   </div>
 </nav>
 
 <main class="envoltura">
   <div class="conteo" id="conteo" aria-live="polite"></div>
   <div class="rejilla" id="rejilla"></div>
+  <button type="button" class="mas" id="mas" hidden></button>
   <div id="mapa" hidden></div>
-  <div class="vacio" id="vacio" hidden>Ningún aviso cumple esos filtros.</div>
+  <section id="mazo" hidden aria-label="Revisar uno por uno">
+    <div class="pila" id="pila"></div>
+    <div class="botonera">
+      <button type="button" class="d-btn no" id="d-no" aria-label="No me gusta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button type="button" class="d-btn mini" id="d-atras" aria-label="Deshacer el último voto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button>
+      <button type="button" class="d-btn si" id="d-si" aria-label="Me gusta"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.4-4.5-9.5-9.1C1 8.5 3.1 4.6 6.9 4.6c2.1 0 3.6 1.1 5.1 3 1.5-1.9 3-3 5.1-3 3.8 0 5.9 3.9 4.4 7.3C19.4 16.5 12 21 12 21z"/></svg></button>
+    </div>
+    <div class="d-pos" id="d-pos"></div>
+    <div class="d-ayuda">Desliza a la derecha si te gusta y a la izquierda si no. Toca la foto para ver la siguiente. En computador: flechas ← →, y Z para deshacer.</div>
+    <div class="detalle" id="detalle"></div>
+  </section>
+  <div class="vacio" id="vacio" hidden></div>
 </main>
 
 <section class="metodo envoltura" id="metodo">
@@ -202,6 +334,10 @@
   <p>La fecha es la de publicación que muestra el portal. Cuando solo hay fecha de actualización, se usa esa y se marca. En Facebook la fecha
     es aproximada ("hace 3 días"); cuando Marketplace no la muestra pero el aviso aparece con su filtro "últimos 7 días" o "últimos 30 días",
     se toma ese número de días como el peor caso.</p>
+  <h3>Votos</h3>
+  <p>Cada persona marca me gusta o no me gusta. <b>Potentes</b>: les gusta a los dos. <b>Por conversar</b>: uno sí y el otro no.
+    <b>Descartados</b>: no les gusta a ninguno de los dos; salen de todas las demás listas. Los votos se guardan en línea y se ven en
+    los dos teléfonos; si no hay conexión, quedan en el teléfono y se envían al volver.</p>
   <h3>Avisos por fuente</h3>
   <table id="tabla-fuentes"><thead><tr><th>Fuente</th><th>Leídos</th><th>Dentro del filtro</th></tr></thead><tbody></tbody></table>
   <h3>Lo que no está</h3>
@@ -218,14 +354,31 @@
   <div class="leyenda" id="caja-leyenda"></div>
 </div>
 
+<div class="modal" id="quien" hidden role="dialog" aria-modal="true" aria-labelledby="quien-t">
+  <div class="modal-caja">
+    <h2 id="quien-t">¿Quién está viendo?</h2>
+    <p>Tus me gusta y no me gusta quedan a tu nombre. Puedes cambiar de persona arriba, en "Viendo como".</p>
+    <div class="modal-botones"><button type="button" data-p="sebastian">Sebastián</button><button type="button" data-p="daniela">Daniela</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 const DATOS = /*__DATOS__*/null;
 const NOTAS = /*__NOTAS__*/[];
+const SB = /*__SUPABASE__*/null;
 const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
 const pesos = n => "$" + Math.round(n).toLocaleString("es-CO");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const NOM = { sebastian: "Sebastián", daniela: "Daniela" };
+const ICO = {
+  no: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
+  si: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.4-4.5-9.5-9.1C1 8.5 3.1 4.6 6.9 4.6c2.1 0 3.6 1.1 5.1 3 1.5-1.9 3-3 5.1-3 3.8 0 5.9 3.9 4.4 7.3C19.4 16.5 12 21 12 21z"/></svg>`,
+};
 
 function hace(d, cota) {
   if ((d === null || d === undefined) && cota) return `Últimos ${cota} días`;
@@ -233,8 +386,7 @@ function hace(d, cota) {
   if (d === 0) return "Hoy";
   if (d === 1) return "Ayer";
   if (d < 60) return `Hace ${d} días`;
-  const m = Math.round(d / 30);
-  return `Hace ${m} meses`;
+  return `Hace ${Math.round(d / 30)} meses`;
 }
 function colorFresco(d, cota) {
   if ((d === null || d === undefined) && cota) d = cota;
@@ -246,36 +398,174 @@ function colorFresco(d, cota) {
 }
 
 const avisos = DATOS.avisos;
-avisos.forEach((a, i) => { a._rank = i + 1; a._busca = [a.barrio, a.zona, a.titulo, a.descripcion, a.direccion, a.inmobiliaria, (a.telefonos || []).join(" ")].join(" ").toLowerCase(); });
+avisos.forEach((a, i) => {
+  a._rank = i + 1;
+  a._busca = [a.barrio, a.zona, a.titulo, a.descripcion, a.direccion, a.inmobiliaria, (a.telefonos || []).join(" ")].join(" ").toLowerCase();
+  a.claves = a.claves && a.claves.length ? a.claves : [a.portal + ":" + a.url];
+  a._v = {}; a._vk = {}; a._vt = {};
+});
+const porRank = new Map(avisos.map(a => [a._rank, a]));
+const porClave = new Map();
+avisos.forEach(a => a.claves.forEach(k => porClave.set(k, a)));
 
-// Cabecera
+/* ================= Votos ================= */
+let yo = localStorage.getItem("arriendos.yo");
+if (!NOM[yo]) yo = null;
+const otra = () => yo === "daniela" ? "sebastian" : "daniela";
+const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+let filas = new Map(leer("arriendos.filas", []));       // "persona|inmueble" -> fila
+let pendientes = leer("arriendos.pendientes", []);      // operaciones por enviar
+let ultimaSync = null, errorSync = null;
+
+function guardarLocal() {
+  localStorage.setItem("arriendos.filas", JSON.stringify([...filas]));
+  localStorage.setItem("arriendos.pendientes", JSON.stringify(pendientes));
+}
+function aplicar() {
+  avisos.forEach(a => { a._v = {}; a._vk = {}; a._vt = {}; });
+  for (const f of filas.values()) {
+    const a = porClave.get(f.inmueble); if (!a || !NOM[f.persona]) continue;
+    const t = f.actualizado || "";
+    if (!a._v[f.persona] || t > a._vt[f.persona]) { a._v[f.persona] = f.voto; a._vk[f.persona] = f.inmueble; a._vt[f.persona] = t; }
+  }
+}
+const firma = () => [...filas.values()].map(f => f.persona + "|" + f.inmueble + "|" + f.voto).sort().join(",");
+
+function votar(a, voto) {
+  if (!yo) return;
+  const k = a._vk[yo] || a.claves[0];
+  const ahora = new Date().toISOString();
+  for (const c of a.claves) {          // un solo voto por inmueble aunque tenga varias claves
+    if (c !== k && filas.has(`${yo}|${c}`)) { filas.delete(`${yo}|${c}`); pendientes.push({ inmueble: c, persona: yo, voto: null, actualizado: ahora }); }
+  }
+  if (voto) filas.set(`${yo}|${k}`, { inmueble: k, persona: yo, voto, actualizado: ahora });
+  else filas.delete(`${yo}|${k}`);
+  pendientes.push({ inmueble: k, persona: yo, voto: voto || null, actualizado: ahora });
+  aplicar(); guardarLocal(); enviar();
+  if (voto === "like" && a._v[otra()] === "like") toast(`Coinciden: a ${NOM[otra()]} también le gustó. Quedó en Potentes.`);
+  actualizarConteos();
+}
+
+async function sb(ruta, op = {}) {
+  const h = { apikey: SB.key, "Content-Type": "application/json", ...(op.headers || {}) };
+  if (!SB.key.startsWith("sb_")) h.Authorization = "Bearer " + SB.key;
+  const r = await fetch(`${SB.url}/rest/v1/${ruta}`, { ...op, headers: h });
+  if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 160)}`);
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+let enviando = false;
+async function enviar() {
+  if (!SB || enviando || !pendientes.length) return;
+  enviando = true;
+  try {
+    const ult = new Map(); pendientes.forEach(op => ult.set(`${op.persona}|${op.inmueble}`, op));
+    pendientes = [...ult.values()]; guardarLocal();
+    while (pendientes.length) {
+      const op = pendientes[0];
+      if (op.voto) await sb("votos?on_conflict=inmueble,persona", { method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify([{ inmueble: op.inmueble, persona: op.persona, voto: op.voto, actualizado: op.actualizado }]) });
+      else await sb(`votos?inmueble=eq.${encodeURIComponent(op.inmueble)}&persona=eq.${op.persona}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+      pendientes.shift(); guardarLocal();
+    }
+    errorSync = null; ultimaSync = new Date();
+  } catch (e) { errorSync = e; console.warn("Votos sin enviar:", e); }
+  finally { enviando = false; estadoSync(); }
+}
+async function traer() {
+  if (!SB) { estadoSync(); return; }
+  try {
+    const todas = [];
+    for (let desde = 0; ; desde += 1000) {
+      const lote = await sb(`votos?select=inmueble,persona,voto,actualizado&order=inmueble&limit=1000&offset=${desde}`);
+      todas.push(...lote); if (lote.length < 1000) break;
+    }
+    const antes = firma();
+    filas = new Map(todas.map(f => [`${f.persona}|${f.inmueble}`, f]));
+    for (const op of pendientes) { const k = `${op.persona}|${op.inmueble}`; if (op.voto) filas.set(k, op); else filas.delete(k); }
+    aplicar(); guardarLocal();
+    errorSync = null; ultimaSync = new Date();
+    if (firma() !== antes) refrescarVotos();
+    if (pendientes.length) enviar();
+  } catch (e) { errorSync = e; console.warn("No se pudieron traer los votos:", e); }
+  estadoSync();
+}
+function estadoSync() {
+  const el = $("#sync");
+  el.classList.toggle("error", !!errorSync || !SB);
+  if (!SB) el.textContent = "Votos solo en este dispositivo";
+  else if (errorSync) el.textContent = pendientes.length ? `Sin conexión: ${pendientes.length} voto(s) por enviar` : "Sin conexión con los votos";
+  else if (pendientes.length) el.textContent = "Guardando…";
+  else el.textContent = ultimaSync ? "Votos al día" : "Conectando…";
+}
+setInterval(() => { if (!document.hidden) traer(); }, 15000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) traer(); });
+addEventListener("online", () => { enviar(); traer(); });
+
+let tToast;
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("ver"); clearTimeout(tToast); tToast = setTimeout(() => el.classList.remove("ver"), 3200); }
+
+/* ================= Persona ================= */
+function ponerPersona(p) {
+  yo = p; localStorage.setItem("arriendos.yo", p);
+  $$(".persona .seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === p));
+  $("#quien").hidden = true;
+  pintar(true);
+}
+$$(".persona .seg button, #quien [data-p]").forEach(b => b.addEventListener("click", () => ponerPersona(b.dataset.p)));
+
+/* ================= Cabecera, filtros y pestanas ================= */
 $("#corte").textContent = DATOS.meta.corte_texto;
 $("#vm").textContent = DATOS.meta.vida_media;
-const conFecha = avisos.filter(a => a.dias !== null);
-const semana = conFecha.filter(a => a.dias <= 7).length;
+const semana = avisos.filter(a => a.dias !== null && a.dias <= 7).length;
 const fuentesActivas = Object.values(DATOS.meta.por_fuente).filter(v => v.validos > 0).length;
 $("#cifras").innerHTML = [
-  [avisos.length, "inmuebles únicos"],
-  [semana, "publicados esta semana"],
-  [fuentesActivas, "fuentes con resultados"],
-  [DATOS.meta.duplicados_fusionados, "duplicados unidos"],
-].map(([n, t]) => `<div class="cifra"><b>${n}</b><span>${t}</span></div>`).join("");
+  [avisos.length, "inmuebles únicos", ""],
+  [semana, "publicados esta semana", ""],
+  [fuentesActivas, "fuentes con resultados", ""],
+  ["0", "potentes (les gusta a los dos)", "c-potentes"],
+].map(([n, t, id]) => `<div class="cifra"><b ${id ? `id="${id}"` : ""}>${n}</b><span>${t}</span></div>`).join("");
 
-// Opciones de filtros
 const zonas = [...new Set(avisos.map(a => a.zona).filter(Boolean))].sort();
 $("#f-zona").innerHTML += zonas.map(z => `<option value="${esc(z)}">${esc(cap(z))}</option>`).join("");
 const fuentes = [...new Set(avisos.flatMap(a => [a.portal, ...(a.tambien_en || []).map(t => t.portal)]))].sort();
 const nombre = p => DATOS.meta.nombres_portal[p] || p;
 $("#f-fuente").innerHTML += fuentes.map(p => `<option value="${esc(p)}">${esc(nombre(p))}</option>`).join("");
-
-// Tabla de fuentes y notas
 $("#tabla-fuentes tbody").innerHTML = Object.entries(DATOS.meta.por_fuente)
   .map(([f, v]) => `<tr><td>${esc(nombre(f))}</td><td>${v.leidos}</td><td>${v.validos}</td></tr>`).join("");
 $("#notas").innerHTML = NOTAS.length ? "<ul>" + NOTAS.map(n => `<li>${esc(n)}</li>`).join("") + "</ul>" : "<p>Sin observaciones.</p>";
 
-// Filtrado
+const PESTANAS = [
+  ["revisar", "Por revisar"], ["potentes", "Potentes"], ["mios", "Mis me gusta"], ["conversar", "Por conversar"],
+  ["nomios", "Mis no me gusta"], ["descartados", "Descartados"], ["todos", "Todos"],
+];
+let pestana = localStorage.getItem("arriendos.pestana") || "revisar";
+if (!PESTANAS.some(p => p[0] === pestana)) pestana = "revisar";
+$("#pestanas").innerHTML = PESTANAS.map(([id, t]) =>
+  `<button type="button" role="tab" data-t="${id}" class="${id}" aria-selected="${id === pestana}">${t}<b data-c="${id}"></b></button>`).join("");
+$("#pestanas").addEventListener("click", e => {
+  const b = e.target.closest("[data-t]"); if (!b) return;
+  pestana = b.dataset.t; localStorage.setItem("arriendos.pestana", pestana);
+  $$("#pestanas button").forEach(x => x.setAttribute("aria-selected", x === b));
+  pintar(true);
+});
+
+function enPestana(a, t) {
+  const v = a._v[yo], o = a._v[otra()];
+  switch (t) {
+    case "revisar": return !v;
+    case "potentes": return v === "like" && o === "like";
+    case "mios": return v === "like";
+    case "conversar": return !!v && !!o && v !== o;
+    case "nomios": return v === "dislike" && o !== "dislike";
+    case "descartados": return v === "dislike" && o === "dislike";
+    default: return !(v === "dislike" && o === "dislike");
+  }
+}
+
 const ctrl = ["#f-busca", "#f-orden", "#f-dias", "#f-zona", "#f-hab", "#f-estrato", "#f-tipo", "#f-fuente", "#f-min", "#f-max", "#f-fecha"];
-function filtrados() {
+function pasaFiltros() {
   const q = $("#f-busca").value.trim().toLowerCase();
   const dias = +$("#f-dias").value, zona = $("#f-zona").value, hab = +$("#f-hab").value;
   const tipo = $("#f-tipo").value, fuente = $("#f-fuente").value, max = +$("#f-max").value, min = +$("#f-min").value;
@@ -283,7 +573,7 @@ function filtrados() {
   const est = $("#f-estrato").value, estMin = parseInt(est), estDato = est.endsWith("d") || estMin > 3;
   let r = avisos.filter(a =>
     (!q || a._busca.includes(q)) &&
-    (!dias || ((a.dias ?? a.dias_cota) !== null && (a.dias ?? a.dias_cota) <= dias)) &&
+    (!dias || ((a.dias ?? a.dias_cota) != null && (a.dias ?? a.dias_cota) <= dias)) &&
     (!zona || a.zona === zona) &&
     a.habitaciones >= hab &&
     (a.estrato ? a.estrato >= estMin : !estDato) &&
@@ -292,16 +582,32 @@ function filtrados() {
     (max >= 2600000 || a.total_mes <= max) &&
     a.total_mes >= min &&
     (!soloFecha || a.dias !== null || a.dias_cota));
-  const orden = $("#f-orden").value;
-  const sinf = 1e9;
+  const orden = $("#f-orden").value, sinf = 1e9;
   if (orden === "reciente") r.sort((a, b) => (a.dias ?? a.dias_cota ?? sinf) - (b.dias ?? b.dias_cota ?? sinf) || b.puntaje - a.puntaje);
   else if (orden === "barato") r.sort((a, b) => a.total_mes - b.total_mes);
   else if (orden === "area") r.sort((a, b) => (b.area_m2 || 0) - (a.area_m2 || 0));
   else r.sort((a, b) => b.puntaje - a.puntaje);
   return r;
 }
+let base = [], lista = [];
+function actualizarConteos() {
+  for (const [id] of PESTANAS) { const el = $(`[data-c="${id}"]`); if (el) el.textContent = base.filter(a => enPestana(a, id)).length; }
+  $("#c-potentes").textContent = avisos.filter(a => a._v.sebastian === "like" && a._v.daniela === "like").length;
+}
+function textoVacio() {
+  const t = {
+    revisar: "Ya votaste todo lo que cumple estos filtros. Revisa Potentes o Por conversar.",
+    potentes: `Todavía no hay coincidencias. Aparecen aquí cuando a ti y a ${NOM[otra()]} les gusta el mismo inmueble.`,
+    mios: "Aún no has marcado ningún me gusta.",
+    conversar: "No hay desacuerdos por ahora.",
+    nomios: "No has descartado nada (o lo que descartaste también lo descartó la otra persona: está en Descartados).",
+    descartados: "Nada descartado por los dos.",
+    todos: "Ningún aviso cumple esos filtros.",
+  };
+  return t[pestana];
+}
 
-// Minimapa: 6 cuadros de 256 px (3 x 2) centrados en el inmueble, sin cargar Leaflet por tarjeta.
+/* ================= Tarjetas ================= */
 const Z = 15;
 function minimapa(a) {
   if (!a.lat || !a.lon) {
@@ -311,83 +617,161 @@ function minimapa(a) {
   const n = 2 ** Z, rad = a.lat * Math.PI / 180;
   const x = (a.lon + 180) / 360 * n, y = (1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 * n;
   const tx = Math.floor(x), ty = Math.floor(y);
-  const fila0 = (y - ty) < 0.5 ? ty - 1 : ty;           // dos filas: la del punto y la mas cercana
+  const fila0 = (y - ty) < 0.5 ? ty - 1 : ty;
   const offX = (x - (tx - 1)) * 256, offY = (y - fila0) * 256;
   let celdas = "";
-  for (let j = 0; j < 2; j++) for (let i = -1; i <= 1; i++) {
+  for (let j = 0; j < 2; j++) for (let i = -1; i <= 1; i++)
     celdas += `<img loading="lazy" alt="" referrerpolicy="strict-origin-when-cross-origin" src="https://tile.openstreetmap.org/${Z}/${tx + i}/${fila0 + j}.png">`;
-  }
   const gm = `https://www.google.com/maps/search/?api=1&query=${a.lat},${a.lon}`;
   return `<a class="minimapa" href="${gm}" target="_blank" rel="noopener" title="Abrir en Google Maps (ubicación según el portal)">
     <span class="capa" style="left:calc(50% - ${offX.toFixed(1)}px);top:calc(50% - ${offY.toFixed(1)}px)">${celdas}</span>
     <span class="pin${a.ubic_aprox ? " aprox" : ""}"></span>${a.ubic_aprox ? `<span class="aviso-aprox">Zona aproximada del barrio</span>` : ""}<span class="ir">Ver en Google Maps</span><span class="creditos">© OpenStreetMap</span></a>`;
 }
-
-function tarjeta(a) {
-  const fotos = a.fotos || [];
-  const tipo = cap((a.tipo || "inmueble").toLowerCase());
-  let admin;
-  if (a.admin_incluida) admin = "Administración incluida";
-  else if (a.administracion) admin = `+ ${pesos(a.administracion)} admin. = <b>${pesos(a.total_mes)}</b> al mes` +
-      (a.total_mes > 2000000 ? ` <span class="alerta">(pasa de $2.000.000)</span>` : "");
-  else admin = "Administración no informada";
-  const datos = [
+function textoAdmin(a) {
+  if (a.admin_incluida) return "Administración incluida";
+  if (a.administracion) return `+ ${pesos(a.administracion)} admin. = <b>${pesos(a.total_mes)}</b> al mes` +
+    (a.total_mes > 2000000 ? ` <span class="alerta">(pasa de $2.000.000)</span>` : "");
+  return "Administración no informada";
+}
+function chipsDatos(a) {
+  return [
     `${a.habitaciones} hab.`, a.banos ? `${a.banos} baño${a.banos > 1 ? "s" : ""}` : null,
     a.area_m2 ? `${Math.round(a.area_m2)} m²` : null, a.estrato ? `Estrato ${a.estrato}` : `<span style="color:#a4461f">Estrato no informado</span>`,
     a.parqueaderos ? `${a.parqueaderos} parq.` : null,
   ].filter(Boolean).map(t => `<span class="dato">${t}</span>`).join("");
-  const lugar = [a.barrio, a.zona ? cap(a.zona) : null].filter(Boolean).join(" · ") || "Barrio no informado";
+}
+const lugarDe = a => [a.barrio, a.zona ? cap(a.zona) : null].filter(Boolean).join(" · ") || "Barrio no informado";
+const esPotente = a => a._v.sebastian === "like" && a._v.daniela === "like";
+function chipOtra(a) {
+  if (!yo) return "";
+  const o = a._v[otra()];
+  const txt = o === "like" ? `A ${NOM[otra()]} le gusta` : o === "dislike" ? `A ${NOM[otra()]} no le gusta` : `${NOM[otra()]} no ha votado`;
+  return `<span class="chip ${o || ""}">${txt}</span>${esPotente(a) ? `<span class="chip potente">Potente</span>` : ""}`;
+}
+function zonaVoto(a) {
+  const v = a._v[yo];
+  return `<div class="votar">
+      <button type="button" class="b-voto no ${v === "dislike" ? "on" : ""}" data-voto="dislike" aria-pressed="${v === "dislike"}">${ICO.no}No me gusta</button>
+      <button type="button" class="b-voto si ${v === "like" ? "on" : ""}" data-voto="like" aria-pressed="${v === "like"}">${ICO.si}Me gusta</button>
+    </div>
+    <div class="otro-voto">${chipOtra(a)}</div>`;
+}
+function enlacesDe(a) {
   const tambien = (a.tambien_en || []).map(t => `<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.nombre)}</a>`).join(", ");
-  const fechaTxt = a.fecha_texto ? `${a.fecha_es_actualizacion ? "Actualizado" : "Publicado"} el ${a.fecha_texto}`
+  return `<div class="enlaces"><a class="boton" href="${esc(a.url)}" target="_blank" rel="noopener">Ver en ${esc(a.portal_nombre)}</a>
+    ${tambien ? `<span class="tambien">También en ${tambien}</span>` : ""}</div>`;
+}
+function fechaDe(a) {
+  return a.fecha_texto ? `${a.fecha_es_actualizacion ? "Actualizado" : "Publicado"} el ${a.fecha_texto}`
     : a.dias_cota ? `Publicado o renovado en los últimos ${a.dias_cota} días (filtro de Marketplace)` : "El portal no muestra fecha";
+}
+function telsDe(a) {
+  return (a.telefonos || []).length ? `<div class="tels">${a.telefonos.map(t => `<a href="tel:+57${t.replace(/\D/g, "")}">${esc(t)}</a>`).join(" · ")}</div>` : "";
+}
+function tarjeta(a) {
+  const fotos = a.fotos || [];
+  const tipo = cap((a.tipo || "inmueble").toLowerCase());
+  const lugar = lugarDe(a);
   const r = Math.round(60 * a.recencia), j = Math.round(40 * a.ajuste);
   return `<article class="tarjeta" data-id="${a._rank}">
     <div class="galeria" data-i="0" tabindex="0" aria-label="Fotos del aviso ${a._rank}">
       ${fotos.length ? `<img src="${esc(fotos[0])}" alt="${esc(tipo)} en ${esc(lugar)}" loading="lazy" referrerpolicy="no-referrer">` : ""}
       <div class="sinfoto" ${fotos.length ? "hidden" : ""}>Sin fotos disponibles.<br>Míralas en el aviso original.</div>
-      <div class="etiquetas"><span class="etq fresca" style="background:${colorFresco(a.dias, a.dias_cota)}">${hace(a.dias, a.dias_cota)}</span><span class="etq">${esc(tipo)}</span></div>
+      <div class="etiquetas"><span class="etq fresca" style="background:${colorFresco(a.dias, a.dias_cota)}">${hace(a.dias, a.dias_cota)}</span><span class="etq">${esc(tipo)}</span>${esPotente(a) ? `<span class="etq potente">Potente</span>` : ""}</div>
       <span class="puesto" title="Posición por puntaje">#${a._rank}</span>
-      ${fotos.length > 1 ? `<button class="flecha izq" aria-label="Foto anterior">&#8249;</button><button class="flecha der" aria-label="Foto siguiente">&#8250;</button>` : ""}
+      ${fotos.length > 1 ? `<button type="button" class="flecha izq" aria-label="Foto anterior">&#8249;</button><button type="button" class="flecha der" aria-label="Foto siguiente">&#8250;</button>` : ""}
       ${fotos.length ? `<span class="contador">1 / ${fotos.length}</span>` : ""}
     </div>
     <div class="cuerpo">
       <div class="precio">${pesos(a.canon)} <small>canon mensual</small></div>
-      <div class="admin">${admin}</div>
-      <div class="datos">${datos}</div>
+      <div class="admin">${textoAdmin(a)}</div>
+      <div class="datos">${chipsDatos(a)}</div>
       <p class="lugar">${esc(lugar)}${a.direccion ? `<br><span class="dir">${esc(a.direccion)}</span>` : ""}</p>
       ${minimapa(a)}
       ${a.titulo ? `<p class="titulo">${esc(a.titulo)}</p>` : ""}
       ${a.descripcion ? `<p class="desc">${esc(a.descripcion)}</p>` : ""}
       <div class="pie">
+        <div class="zona-voto">${zonaVoto(a)}</div>
         <div class="puntaje" title="Recencia ${r} de 60 · Ajuste ${j} de 40">
           <span><b style="color:var(--tinta)">${Math.round(a.puntaje)}</b>/100</span>
           <span class="medidor"><i class="r" style="width:${r}%"></i><i class="a" style="width:${j}%"></i></span>
         </div>
-        <div class="fecha">${fechaTxt}${a.inmobiliaria ? " · " + esc(a.inmobiliaria) : ""}</div>
-        ${(a.telefonos || []).length ? `<div class="tels">${a.telefonos.map(t => `<a href="tel:+57${t.replace(/\D/g, "")}">${esc(t)}</a>`).join(" · ")}</div>` : ""}
-        <div class="enlaces"><a class="boton" href="${esc(a.url)}" target="_blank" rel="noopener">Ver en ${esc(a.portal_nombre)}</a>
-          ${tambien ? `<span class="tambien">También en ${tambien}</span>` : ""}</div>
+        <div class="fecha">${fechaDe(a)}${a.inmobiliaria ? " · " + esc(a.inmobiliaria) : ""}</div>
+        ${telsDe(a)}
+        ${enlacesDe(a)}
       </div>
     </div>
   </article>`;
 }
 
-let lista = [];
-const porRank = new Map(avisos.map(a => [a._rank, a]));
-function pintar() {
-  lista = filtrados();
-  $("#conteo").textContent = `${lista.length} de ${avisos.length} inmuebles`;
-  $("#vacio").hidden = lista.length > 0;
-  if (!$("#rejilla").hidden) $("#rejilla").innerHTML = lista.map(tarjeta).join("");
-  if (!$("#mapa").hidden) pintarMapa();
+const LOTE = 36;
+let mostrados = LOTE;
+function pintarTarjetas() {
+  $("#rejilla").innerHTML = lista.slice(0, mostrados).map(tarjeta).join("");
+  const resto = lista.length - mostrados;
+  $("#mas").hidden = resto <= 0;
+  $("#mas").textContent = `Mostrar ${Math.min(LOTE, resto)} más (quedan ${resto})`;
+}
+$("#mas").addEventListener("click", () => {
+  const desde = mostrados; mostrados += LOTE;
+  $("#rejilla").insertAdjacentHTML("beforeend", lista.slice(desde, mostrados).map(tarjeta).join(""));
+  const resto = lista.length - mostrados;
+  $("#mas").hidden = resto <= 0;
+  $("#mas").textContent = `Mostrar ${Math.min(LOTE, resto)} más (quedan ${resto})`;
+});
+new IntersectionObserver(es => { if (es[0].isIntersecting && !$("#mas").hidden && !$("#rejilla").hidden) $("#mas").click(); },
+  { rootMargin: "600px" }).observe($("#mas"));
+
+let vistaActual = "tarjetas";
+function pintar(reset) {
+  base = pasaFiltros();
+  lista = base.filter(a => enPestana(a, pestana));
+  actualizarConteos();
   const v = +$("#f-max").value, vmin = +$("#f-min").value;
   $("#f-max-v").textContent = v >= 2600000 ? "sin tope" : pesos(v);
   $("#f-min-v").textContent = vmin <= 1200000 ? "sin mínimo" : pesos(vmin);
+  const etiqueta = PESTANAS.find(p => p[0] === pestana)[1];
+  $("#conteo").textContent = `${etiqueta}: ${lista.length} inmueble${lista.length === 1 ? "" : "s"}` +
+    (base.length !== avisos.length ? ` · filtros activos (${base.length} de ${avisos.length})` : "");
+  $("#vacio").hidden = lista.length > 0 || vistaActual === "mazo";
+  $("#vacio").textContent = textoVacio();
+  if (vistaActual === "tarjetas") { if (reset) mostrados = LOTE; pintarTarjetas(); }
+  else if (vistaActual === "mapa") pintarMapa();
+  else if (vistaActual === "mazo") armarMazo();
 }
-ctrl.forEach(s => $(s).addEventListener(["#f-busca", "#f-min", "#f-max"].includes(s) ? "input" : "change", pintar));
-// El minimo nunca pasa del maximo, y al reves
-$("#f-min").addEventListener("input", () => { if (+$("#f-min").value > +$("#f-max").value) { $("#f-max").value = $("#f-min").value; pintar(); } });
-$("#f-max").addEventListener("input", () => { if (+$("#f-max").value < +$("#f-min").value) { $("#f-min").value = $("#f-max").value; pintar(); } });
+ctrl.forEach(s => $(s).addEventListener(["#f-busca", "#f-min", "#f-max"].includes(s) ? "input" : "change", () => pintar(true)));
+$("#f-min").addEventListener("input", () => { if (+$("#f-min").value > +$("#f-max").value) { $("#f-max").value = $("#f-min").value; pintar(true); } });
+$("#f-max").addEventListener("input", () => { if (+$("#f-max").value < +$("#f-min").value) { $("#f-min").value = $("#f-max").value; pintar(true); } });
+$("#b-filtros").addEventListener("click", () => {
+  const abierto = $("#filtros").classList.toggle("abiertos");
+  $("#b-filtros").setAttribute("aria-expanded", abierto);
+});
+
+// Votos desde las tarjetas
+function tarjetaVotada(card, a) {
+  if (!enPestana(a, pestana)) {
+    lista = lista.filter(x => x !== a);
+    card.classList.add("saliendo");
+    setTimeout(() => card.remove(), reducido ? 0 : 230);
+    $("#conteo").textContent = $("#conteo").textContent.replace(/: \d+ inmuebles?/, `: ${lista.length} inmueble${lista.length === 1 ? "" : "s"}`);
+  } else {
+    card.querySelector(".zona-voto").innerHTML = zonaVoto(a);
+    const et = card.querySelector(".etiquetas .potente");
+    if (esPotente(a) && !et) card.querySelector(".etiquetas").insertAdjacentHTML("beforeend", `<span class="etq potente">Potente</span>`);
+    if (!esPotente(a) && et) et.remove();
+  }
+}
+function refrescarVotos() {
+  actualizarConteos();
+  if (vistaActual === "tarjetas") {
+    $$("#rejilla .tarjeta").forEach(card => {
+      const a = porRank.get(+card.dataset.id);
+      card.querySelector(".zona-voto").innerHTML = zonaVoto(a);
+    });
+  } else if (vistaActual === "mazo") {
+    const a = mazo[mi]; if (a) $("#detalle .otro-voto").innerHTML = chipOtra(a);
+  } else if (vistaActual === "mapa") { base = pasaFiltros(); lista = base.filter(a => enPestana(a, pestana)); pintarMapa(); }
+}
 
 // Galeria en tarjeta
 function mostrarFoto(gal, a, i) {
@@ -398,6 +782,15 @@ function mostrarFoto(gal, a, i) {
   gal.querySelector(".contador").textContent = `${i + 1} / ${n}`;
 }
 $("#rejilla").addEventListener("click", e => {
+  const bv = e.target.closest(".b-voto");
+  if (bv) {
+    const card = bv.closest(".tarjeta"), a = porRank.get(+card.dataset.id);
+    if (!yo) { $("#quien").hidden = false; return; }
+    const voto = bv.dataset.voto;
+    votar(a, a._v[yo] === voto ? null : voto);
+    tarjetaVotada(card, a);
+    return;
+  }
   const gal = e.target.closest(".galeria"); if (!gal) return;
   const a = porRank.get(+gal.closest(".tarjeta").dataset.id); if (!a.fotos.length) return;
   const i = +gal.dataset.i;
@@ -405,32 +798,154 @@ $("#rejilla").addEventListener("click", e => {
   if (e.target.closest(".flecha.der")) return mostrarFoto(gal, a, i + 1);
   abrirCaja(a, i);
 });
+$("#rejilla").addEventListener("keydown", e => {
+  const gal = e.target.closest(".galeria"); if (!gal || !["Enter", " "].includes(e.key)) return;
+  e.preventDefault(); const a = porRank.get(+gal.closest(".tarjeta").dataset.id); if (a.fotos.length) abrirCaja(a, +gal.dataset.i);
+});
 $("#rejilla").addEventListener("error", e => {
   if (e.target.tagName !== "IMG") return;
   const gal = e.target.closest(".galeria"); if (!gal) return;
   const a = porRank.get(+gal.closest(".tarjeta").dataset.id);
-  const i = +gal.dataset.i;
-  if (a.fotos.length > 1 && !e.target.dataset.reintento) { e.target.dataset.reintento = "1"; return mostrarFoto(gal, a, i + 1); }
+  if (a.fotos.length > 1 && !e.target.dataset.reintento) { e.target.dataset.reintento = "1"; return mostrarFoto(gal, a, +gal.dataset.i + 1); }
   e.target.hidden = true; gal.querySelector(".sinfoto").hidden = false;
 }, true);
 
-// Caja de fotos
-let caja = { a: null, i: 0 };
-function abrirCaja(a, i) { caja = { a, i }; $("#caja").classList.add("abierta"); fotoCaja(0); $("#caja-cerrar").focus(); }
+/* ================= Caja de fotos ================= */
+let caja = { a: null, i: 0 }, focoAntes = null;
+function abrirCaja(a, i) { focoAntes = document.activeElement; caja = { a, i }; $("#caja").classList.add("abierta"); fotoCaja(0); $("#caja-cerrar").focus(); }
 function fotoCaja(d) {
   const n = caja.a.fotos.length; caja.i = (caja.i + d + n) % n;
   $("#caja-img").src = caja.a.fotos[caja.i];
   $("#caja-leyenda").textContent = `${caja.i + 1} de ${n} · ${pesos(caja.a.canon)} · ${caja.a.barrio || ""}`;
 }
-function cerrarCaja() { $("#caja").classList.remove("abierta"); }
+function cerrarCaja() { $("#caja").classList.remove("abierta"); if (focoAntes) focoAntes.focus(); }
 $("#caja-cerrar").onclick = cerrarCaja; $("#caja-izq").onclick = () => fotoCaja(-1); $("#caja-der").onclick = () => fotoCaja(1);
 $("#caja").addEventListener("click", e => { if (e.target.id === "caja") cerrarCaja(); });
+
+/* ================= Vista Deslizar ================= */
+let mazo = [], mi = 0, hist = [];
+function armarMazo() { mazo = lista.slice(); mi = 0; hist = []; pintarMazo(); }
+function cartaSw(a, atras) {
+  const fotos = a.fotos || [];
+  const tipo = cap((a.tipo || "inmueble").toLowerCase());
+  const linea = [`${a.habitaciones} hab.`, a.banos ? `${a.banos} baño${a.banos > 1 ? "s" : ""}` : null,
+    a.area_m2 ? `${Math.round(a.area_m2)} m²` : null, a.estrato ? `Estrato ${a.estrato}` : null].filter(Boolean).join(" · ");
+  return `<div class="sw ${atras ? "atras" : "arriba"}" data-id="${a._rank}" data-i="0" ${atras ? 'aria-hidden="true"' : ""}>
+    ${fotos.length ? `<img src="${esc(fotos[0])}" alt="${esc(tipo)} en ${esc(lugarDe(a))}" referrerpolicy="no-referrer" draggable="false">`
+      : `<div class="sinfoto">Sin fotos disponibles.<br>Míralas en el aviso original.</div>`}
+    ${fotos.length > 1 ? `<div class="barras">${fotos.map((_, i) => `<i class="${i === 0 ? "on" : ""}"></i>`).join("")}</div>` : ""}
+    <div class="etiquetas"><span class="etq fresca" style="background:${colorFresco(a.dias, a.dias_cota)}">${hace(a.dias, a.dias_cota)}</span><span class="etq">${esc(tipo)}</span>${esPotente(a) ? `<span class="etq potente">Potente</span>` : ""}</div>
+    <div class="sello si">Me gusta</div><div class="sello no">No</div>
+    <div class="sw-resumen">
+      <div class="sw-precio">${pesos(a.canon)} <small>al mes</small></div>
+      <div class="sw-linea">${esc(linea)}</div>
+      <div class="sw-linea">${esc(lugarDe(a))}</div>
+    </div>
+  </div>`;
+}
+function detalleSw(a) {
+  return `<div class="admin">${textoAdmin(a)}</div>
+    <div class="datos">${chipsDatos(a)}</div>
+    <div class="otro-voto">${chipOtra(a)}</div>
+    <p class="lugar">${esc(lugarDe(a))}${a.direccion ? `<br><span class="dir">${esc(a.direccion)}</span>` : ""}</p>
+    ${minimapa(a)}
+    ${a.titulo ? `<p class="titulo">${esc(a.titulo)}</p>` : ""}
+    ${a.descripcion ? `<p class="desc">${esc(a.descripcion)}</p>` : ""}
+    <div class="fecha">${fechaDe(a)}${a.inmobiliaria ? " · " + esc(a.inmobiliaria) : ""}</div>
+    ${telsDe(a)}
+    ${enlacesDe(a)}`;
+}
+function pintarMazo() {
+  const a = mazo[mi], b = mazo[mi + 1];
+  $("#d-atras").disabled = !hist.length;
+  $("#d-no").disabled = $("#d-si").disabled = !a;
+  if (!a) {
+    const pot = avisos.filter(esPotente).length;
+    $("#pila").innerHTML = `<div class="fin-mazo"><div><b>No quedan inmuebles aquí</b>${mazo.length ? "Revisaste todos los de esta lista con estos filtros." : textoVacio()}<br><br>Potentes hasta ahora: ${pot}</div></div>`;
+    $("#detalle").hidden = true; $("#d-pos").textContent = "";
+    return;
+  }
+  $("#pila").innerHTML = (b ? cartaSw(b, true) : "") + cartaSw(a, false);
+  $("#detalle").hidden = false;
+  $("#detalle").innerHTML = detalleSw(a);
+  $("#d-pos").textContent = `${mi + 1} de ${mazo.length}` + (a._v[yo] ? ` · ya votaste: ${a._v[yo] === "like" ? "me gusta" : "no me gusta"}` : "");
+  arrastre($("#pila .sw.arriba"), a);
+}
+function fotoSw(el, a, d) {
+  const n = (a.fotos || []).length; if (n < 2) return;
+  const i = ((+el.dataset.i + d) % n + n) % n; el.dataset.i = i;
+  el.querySelector("img").src = a.fotos[i];
+  el.querySelectorAll(".barras i").forEach((b, k) => b.classList.toggle("on", k === i));
+}
+function sellos(el, dx) {
+  el.querySelector(".sello.si").style.opacity = Math.max(0, Math.min(1, dx / 100));
+  el.querySelector(".sello.no").style.opacity = Math.max(0, Math.min(1, -dx / 100));
+}
+function arrastre(el, a) {
+  let x0 = 0, y0 = 0, dx = 0, dy = 0, activo = false, pid = null;
+  el.addEventListener("pointerdown", e => {
+    if (e.button > 0) return;
+    activo = true; pid = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = dy = 0;
+    el.setPointerCapture(pid); el.style.transition = "none";
+  });
+  el.addEventListener("pointermove", e => {
+    if (!activo || e.pointerId !== pid) return;
+    dx = e.clientX - x0; dy = e.clientY - y0;
+    el.style.transform = `translate(${dx}px, ${dy * 0.2}px) rotate(${dx / 18}deg)`;
+    sellos(el, dx);
+  });
+  const soltar = e => {
+    if (!activo) return; activo = false; el.style.transition = "";
+    if (Math.abs(dx) > 100) return decidir(dx > 0 ? "like" : "dislike");
+    el.style.transform = ""; sellos(el, 0);
+    if (Math.abs(dx) < 6 && Math.abs(dy) < 6 && e.type === "pointerup") {
+      const r = el.getBoundingClientRect();
+      fotoSw(el, a, e.clientX - r.left < r.width / 3 ? -1 : 1);
+    }
+  };
+  el.addEventListener("pointerup", soltar);
+  el.addEventListener("pointercancel", soltar);
+}
+let volando = false;
+function decidir(voto) {
+  const a = mazo[mi]; if (!a || volando || !yo) { if (!yo) $("#quien").hidden = false; return; }
+  const el = $("#pila .sw.arriba");
+  hist.push({ a, previo: a._v[yo] || null });
+  votar(a, voto);
+  const sig = () => { volando = false; mi++; pintarMazo(); };
+  if (reducido || !el) return sig();
+  volando = true;
+  const dir = voto === "like" ? 1 : -1;
+  sellos(el, dir * 120);
+  el.style.transition = "transform .28s ease-in, opacity .28s ease-in";
+  el.style.transform = `translate(${dir * 130}%, 30px) rotate(${dir * 22}deg)`;
+  el.style.opacity = "0";
+  const atras = $("#pila .sw.atras"); if (atras) { atras.style.transform = "none"; atras.style.opacity = "1"; }
+  setTimeout(sig, 260);
+}
+function deshacer() {
+  const h = hist.pop(); if (!h || volando) return;
+  votar(h.a, h.previo);
+  const k = mazo.indexOf(h.a); if (k >= 0) mi = k;
+  pintarMazo();
+}
+$("#d-si").onclick = () => decidir("like");
+$("#d-no").onclick = () => decidir("dislike");
+$("#d-atras").onclick = deshacer;
+
 document.addEventListener("keydown", e => {
-  if (!$("#caja").classList.contains("abierta")) return;
-  if (e.key === "Escape") cerrarCaja(); if (e.key === "ArrowLeft") fotoCaja(-1); if (e.key === "ArrowRight") fotoCaja(1);
+  if ($("#caja").classList.contains("abierta")) {
+    if (e.key === "Escape") cerrarCaja(); if (e.key === "ArrowLeft") fotoCaja(-1); if (e.key === "ArrowRight") fotoCaja(1);
+    return;
+  }
+  if (vistaActual !== "mazo" || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (e.key === "ArrowRight") { e.preventDefault(); decidir("like"); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); decidir("dislike"); }
+  else if (e.key === "z" || e.key === "Z" || e.key === "Backspace") { e.preventDefault(); deshacer(); }
+  else if (e.key === " ") { const el = $("#pila .sw.arriba"); if (el) { e.preventDefault(); fotoSw(el, mazo[mi], 1); } }
 });
 
-// Mapa
+/* ================= Mapa ================= */
 let mapa = null, capa = null;
 function pintarMapa() {
   if (!window.L) { $("#mapa").textContent = "No se pudo cargar el mapa."; return; }
@@ -441,24 +956,44 @@ function pintarMapa() {
   }
   if (capa) capa.remove();
   capa = L.layerGroup().addTo(mapa);
-  const puntos = lista.filter(a => a.lat && a.lon && a.lat > 3.2 && a.lat < 3.6 && a.lon > -76.7 && a.lon < -76.4);
+  const raiz = getComputedStyle(document.documentElement);
+  const puntos = lista.filter(a => a.lat && a.lon);
   puntos.forEach(a => {
-    L.circleMarker([a.lat, a.lon], { radius: 8, weight: 2, color: "#fff", fillColor: getComputedStyle(document.documentElement).getPropertyValue(colorFresco(a.dias, a.dias_cota).slice(4, -1)).trim(), fillOpacity: .95 })
+    const color = esPotente(a) ? "#0f5132" : raiz.getPropertyValue(colorFresco(a.dias, a.dias_cota).slice(4, -1)).trim();
+    L.circleMarker([a.lat, a.lon], { radius: esPotente(a) ? 11 : 8, weight: 2, color: "#fff", fillColor: color, fillOpacity: .95 })
       .bindPopup(`<div class="popup">${a.fotos[0] ? `<img src="${esc(a.fotos[0])}" referrerpolicy="no-referrer" alt="">` : ""}
         <b>${pesos(a.canon)}</b> · ${a.habitaciones} hab.${a.area_m2 ? " · " + Math.round(a.area_m2) + " m²" : ""}<br>
-        ${esc(a.barrio || "")} · ${hace(a.dias, a.dias_cota)}${a.ubic_aprox ? " · ubicación aproximada" : ""}<br>${a.direccion ? esc(a.direccion) + "<br>" : ""}${(a.telefonos || []).length ? "Tel. " + esc(a.telefonos.join(" · ")) + "<br>" : ""}<a href="${esc(a.url)}" target="_blank" rel="noopener">Ver en ${esc(a.portal_nombre)}</a></div>`)
+        ${esc(a.barrio || "")} · ${hace(a.dias, a.dias_cota)}${a.ubic_aprox ? " · ubicación aproximada" : ""}<br>
+        ${a.direccion ? esc(a.direccion) + "<br>" : ""}${(a.telefonos || []).length ? "Tel. " + esc(a.telefonos.join(" · ")) + "<br>" : ""}
+        ${yo ? chipOtra(a) + "<br>" : ""}<a href="${esc(a.url)}" target="_blank" rel="noopener">Ver en ${esc(a.portal_nombre)}</a></div>`)
       .addTo(capa);
   });
-  $("#conteo").textContent = `${lista.length} de ${avisos.length} inmuebles · ${puntos.length} con ubicación en el mapa`;
+  $("#conteo").textContent += ` · ${puntos.length} en el mapa`;
   setTimeout(() => mapa.invalidateSize(), 50);
 }
+
+/* ================= Vistas ================= */
 function vista(cual) {
-  const m = cual === "mapa";
-  $("#v-mapa").setAttribute("aria-pressed", m); $("#v-tarjetas").setAttribute("aria-pressed", !m);
-  $("#mapa").hidden = !m; $("#rejilla").hidden = m; pintar();
+  vistaActual = cual; localStorage.setItem("arriendos.vista", cual);
+  [["tarjetas", "#v-tarjetas"], ["mazo", "#v-mazo"], ["mapa", "#v-mapa"]].forEach(([v, s]) => $(s).setAttribute("aria-pressed", v === cual));
+  $("#rejilla").hidden = cual !== "tarjetas";
+  $("#mas").hidden = true;
+  $("#mapa").hidden = cual !== "mapa";
+  $("#mazo").hidden = cual !== "mazo";
+  pintar(true);
 }
-$("#v-mapa").onclick = () => vista("mapa"); $("#v-tarjetas").onclick = () => vista("tarjetas");
-pintar();
+$("#v-tarjetas").onclick = () => vista("tarjetas");
+$("#v-mazo").onclick = () => vista("mazo");
+$("#v-mapa").onclick = () => vista("mapa");
+
+/* ================= Arranque ================= */
+aplicar();
+if (yo) $$(".persona .seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === yo));
+else $("#quien").hidden = false;
+estadoSync();
+vista(["tarjetas", "mazo", "mapa"].includes(localStorage.getItem("arriendos.vista")) ? localStorage.getItem("arriendos.vista") : "tarjetas");
+traer();
+enviar();
 </script>
 </body>
 </html>

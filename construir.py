@@ -21,6 +21,7 @@ RAIZ = Path(__file__).resolve().parent
 DATOS = RAIZ / "datos"
 PLANTILLA = RAIZ / "plantilla.html"
 SALIDA = RAIZ / "index.html"
+SUPABASE = RAIZ / "supabase.json"   # {"url": ..., "key": ...} clave publica (publishable/anon) para los votos
 ORIENTE = RAIZ / "oriente.json"  # barrios excluidos (oriente de Cali)
 NOTAS = RAIZ / "notas.json"   # lista de textos: fuentes que no se pudieron leer, etc.
 
@@ -251,11 +252,17 @@ def codigo_web(a):
     return m.group(1) if m else None
 
 
+def clave(a):
+    """Identificador estable de un aviso para guardar votos: portal + id (o la URL si no hay id)."""
+    return f"{a['portal']}:{a.get('id') or a['url']}"
+
+
 def fusionar(grupo):
     """El aviso principal es el mas reciente; los demas quedan como 'tambien en'."""
     grupo.sort(key=lambda x: (x["_fecha"] or date.min), reverse=True)
     base = dict(grupo[0])
     base["tambien_en"] = [{"portal": g["portal"], "url": g["url"]} for g in grupo[1:]]
+    base["claves"] = [clave(g) for g in grupo]
     for g in grupo[1:]:
         for campo in ("administracion", "banos", "area_m2", "parqueaderos", "estrato",
                       "barrio", "zona", "inmobiliaria", "descripcion", "direccion"):
@@ -375,7 +382,7 @@ def main():
                 break
         else:
             grupos.append([a])
-    unicos = [fusionar(g) if len(g) > 1 else {**g[0], "tambien_en": []} for g in grupos]
+    unicos = [fusionar(g) if len(g) > 1 else {**g[0], "tambien_en": [], "claves": [clave(g[0])]} for g in grupos]
 
     for a in unicos:
         puntuar(a, hoy)
@@ -400,9 +407,11 @@ def main():
     datos_js = datos_js.replace("</", "<\\/")
     notas = json.loads(NOTAS.read_text(encoding="utf-8")) if NOTAS.exists() else []
     notas_js = json.dumps(notas, ensure_ascii=False).replace("</", "<\\/")
+    sb = json.loads(SUPABASE.read_text(encoding="utf-8")) if SUPABASE.exists() else None
     html = (PLANTILLA.read_text(encoding="utf-8")
             .replace("/*__DATOS__*/null", datos_js)
-            .replace("/*__NOTAS__*/[]", notas_js))
+            .replace("/*__NOTAS__*/[]", notas_js)
+            .replace("/*__SUPABASE__*/null", json.dumps(sb)))
     SALIDA.write_text(html, encoding="utf-8")
 
     print(f"Corte: {fecha_larga(hoy)}")
