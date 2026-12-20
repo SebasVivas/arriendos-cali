@@ -1,75 +1,33 @@
 {
- "fecha": "2026-12-19T10:49:30-05:00",
- "nuevos": 45,
+ "fecha": "2026-12-20T11:03:36-05:00",
+ "nuevos": 3,
  "por_fuente": {
   "fincaraiz": {
    "estado": "ok",
-   "nuevos": 11,
+   "nuevos": 1,
    "detalle": ""
   },
   "metrocuadrado": {
    "estado": "ok",
-   "nuevos": 10,
+   "nuevos": 0,
    "detalle": ""
   },
   "ciencuadras": {
    "estado": "ok",
-   "nuevos": 6,
+   "nuevos": 1,
    "detalle": ""
   },
   "inmobiliarias": {
-   "estado": "parcial",
-   "nuevos": 18,
-   "detalle": "DESCARTES facilinmobiliaria.com: no es casa/apartamento en Cali (URL) 8; no cumple criterios (tipo, habitaciones o canon) 1"
+   "estado": "ok",
+   "nuevos": 1,
+   "detalle": ""
   }
  },
  "claves": [
-  "fincaraiz:194765555",
-  "fincaraiz:194765543",
-  "fincaraiz:194765327",
-  "fincaraiz:194765278",
-  "fincaraiz:194764261",
-  "fincaraiz:194764055",
-  "fincaraiz:194763757",
-  "fincaraiz:194763488",
-  "fincaraiz:194763419",
-  "fincaraiz:194763346",
-  "fincaraiz:194762547",
-  "metrocuadrado:242-M6030790",
-  "metrocuadrado:19797-M7295559",
-  "metrocuadrado:20033-M7294647",
-  "metrocuadrado:242-M7294413",
-  "metrocuadrado:20445-M7294624",
-  "metrocuadrado:631-M7294839",
-  "metrocuadrado:3964-M7294485",
-  "metrocuadrado:MC7023582",
-  "metrocuadrado:788-M7294961",
-  "metrocuadrado:2361-M7295467",
-  "ciencuadras:3984850",
-  "ciencuadras:3984474",
-  "ciencuadras:3984393",
-  "ciencuadras:3984135",
-  "ciencuadras:3984117",
-  "ciencuadras:3984020",
-  "puntopropiedad.com:399c-ba4f-1a28cd8-ba547582068e-7f1c",
-  "puntopropiedad.com:f235-8a7e-d19ffaaa-c02a2abc3e4e-4587",
-  "puntopropiedad.com:cc7c-893f-fe1045b5-1456b7b6e0b7-4e62",
-  "puntopropiedad.com:2bfa-be85-21fa709e-e16a95c4d4c9-4daf",
-  "puntopropiedad.com:80e4-b2f6-f3b37023-e1625bb3a5e0-4e47",
-  "puntopropiedad.com:4520-a75f-bef711ac-559b110026d7-4920",
-  "puntopropiedad.com:89e4-bbbb-1a28cd8-4e642001291b-71c4",
-  "puntopropiedad.com:61d9-9a2c-1a28cd8-ce6d817b9110-7915",
-  "puntopropiedad.com:d34e-86f9-7d0ba264-66b60264db52-4c43",
-  "puntopropiedad.com:a696-aa92-e8ab314f-8debce55fb29-4fe7",
-  "fincaraiz.elpais.com.co:2103330",
-  "fincaraiz.elpais.com.co:2103320",
-  "fincaraiz.elpais.com.co:2103288",
-  "fincaraiz.elpais.com.co:2103278",
-  "fincaraiz.elpais.com.co:2103269",
-  "fincaraiz.elpais.com.co:2103339",
-  "fincaraiz.elpais.com.co:2103335",
-  "bienco.com.co:129317"
+  "fincaraiz:194376237",
+  "ciencuadras:3984942",
+  "fincaraiz.elpais.com.co:2103380"
  ],
- "duracion_min": 7.3,
- "en_pagina": 22
+ "duracion_min": 5.2,
+ "en_pagina": 3
 }
