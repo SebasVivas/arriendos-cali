@@ -1,6 +1,6 @@
 {
- "fecha": "2026-12-21T15:10:50-05:00",
- "nuevos": 36,
+ "fecha": "2026-12-22T12:56:11-05:00",
+ "nuevos": 26,
  "por_fuente": {
   "fincaraiz": {
    "estado": "ok",
@@ -9,7 +9,7 @@
   },
   "metrocuadrado": {
    "estado": "ok",
-   "nuevos": 10,
+   "nuevos": 7,
    "detalle": ""
   },
   "ciencuadras": {
@@ -18,49 +18,39 @@
    "detalle": ""
   },
   "inmobiliarias": {
-   "estado": "ok",
-   "nuevos": 12,
-   "detalle": ""
+   "estado": "parcial",
+   "nuevos": 5,
+   "detalle": "DESCARTES facilinmobiliaria.com: no es casa/apartamento en Cali (URL) 8; no cumple criterios (tipo, habitaciones o canon) 1"
   }
  },
  "claves": [
-  "fincaraiz:194768672",
-  "fincaraiz:194768650",
-  "fincaraiz:194767573",
-  "fincaraiz:194767488",
-  "fincaraiz:194767482",
-  "fincaraiz:194767419",
-  "fincaraiz:194767411",
-  "fincaraiz:194766955",
-  "metrocuadrado:548-M7296670",
-  "metrocuadrado:23123-M7297150",
-  "metrocuadrado:MC6162505",
-  "metrocuadrado:22219-M7297109",
-  "metrocuadrado:20855-M7296821",
-  "metrocuadrado:14937-M7296399",
-  "metrocuadrado:14937-M7294138",
-  "metrocuadrado:18155-M7296906",
-  "metrocuadrado:20445-M7297010",
-  "metrocuadrado:18534-M7260843",
-  "ciencuadras:3985461",
-  "ciencuadras:3985252",
-  "ciencuadras:3985100",
-  "ciencuadras:3985099",
-  "ciencuadras:3985071",
-  "ciencuadras:3961162",
-  "arriendo.com:AR-568218",
-  "puntopropiedad.com:d156-85d0-fdc9e306-debdeaf5efc0-4bc2",
-  "puntopropiedad.com:1b1a-b19c-3de46487-7ba930822bd4-4291",
-  "fincaraiz.elpais.com.co:2103444",
-  "fincaraiz.elpais.com.co:2103442",
-  "fincaraiz.elpais.com.co:2103419",
-  "fincaraiz.elpais.com.co:2103420",
-  "fincaraiz.elpais.com.co:2103386",
-  "fincaraiz.elpais.com.co:2103436",
-  "aycinmobiliarios.com:3838",
-  "aycinmobiliarios.com:3354",
-  "aycinmobiliarios.com:4751"
+  "fincaraiz:194774530",
+  "fincaraiz:194774167",
+  "fincaraiz:194773991",
+  "fincaraiz:194773308",
+  "fincaraiz:194773283",
+  "fincaraiz:194773120",
+  "fincaraiz:194772551",
+  "fincaraiz:194772312",
+  "metrocuadrado:20855-M7298440",
+  "metrocuadrado:631-M7298127",
+  "metrocuadrado:631-M5797153",
+  "metrocuadrado:20855-M7298243",
+  "metrocuadrado:18534-M7298096",
+  "metrocuadrado:MC7297746",
+  "metrocuadrado:21642-M7298039",
+  "ciencuadras:3986791",
+  "ciencuadras:3986370",
+  "ciencuadras:3986300",
+  "ciencuadras:3985954",
+  "ciencuadras:3985874",
+  "ciencuadras:3985818",
+  "arriendo.com:AR-568309",
+  "puntopropiedad.com:49a7-9900-d6d7741e-baaeec456a9a-47ab",
+  "puntopropiedad.com:f3ce-87af-9743c1ec-65f368fed1be-4782",
+  "puntopropiedad.com:3b82-c044-24a4b5bd-37cf3c066d06-4254",
+  "fincaraiz.elpais.com.co:2103499"
  ],
- "duracion_min": 6.0,
- "en_pagina": 21
+ "duracion_min": 8.7,
+ "en_pagina": 12
 }
