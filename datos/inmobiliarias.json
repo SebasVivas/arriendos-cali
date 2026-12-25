@@ -38183,5 +38183,42 @@
   "telefono": null,
   "descripcion": "CODIGO WEB. 129312.. Se arrienda excelente apartamento en piso 7 – Unidad Acacias, Sector Vivero . Disfruta de comodidad, frescura y una ubicación estratégica al sur de Cali. Este luminoso apartamento en séptimo piso ofrece una excelente vista tanto interna como externa desde su balcón y espacios muy bien distribuidos. Características del inmueble, 2 habitaciones: Alcoba principal con amplio Vest…",
   "descubierto": "2026-12-24"
+ },
+ {
+  "portal": "fincaraiz.elpais.com.co",
+  "id": "2103664",
+  "url": "https://fincaraiz.elpais.com.co/aviso/apartamentos-alquiler-cali-sur-valle-del-lili-ag2103664",
+  "titulo": "Alquiler de Apartamentos en Cali, Sur, Valle del Lili",
+  "tipo": "apartamento",
+  "canon": 1300000,
+  "administracion": null,
+  "admin_incluida": null,
+  "habitaciones": 2,
+  "banos": 1,
+  "area_m2": 60.0,
+  "parqueaderos": null,
+  "estrato": 4,
+  "barrio": "Valle del Lili",
+  "zona": "sur",
+  "direccion": null,
+  "lat": null,
+  "lon": null,
+  "fecha_publicacion": "2026-12-25",
+  "fecha_actualizacion": null,
+  "fecha_fuente": "'Publicado: dd/mm/aaaa' en la ficha del aviso",
+  "fotos": [
+   "https://cdn.clasificados.elpais.com.co/uploads/advices/images/1798211304-4748.jpeg",
+   "https://cdn.clasificados.elpais.com.co/uploads/advices/images/1798211313-6057.jpeg",
+   "https://cdn.clasificados.elpais.com.co/uploads/advices/images/1798211323-901.jpeg",
+   "https://cdn.clasificados.elpais.com.co/uploads/advices/images/gallery_1798211331-2671.jpeg",
+   "https://cdn.clasificados.elpais.com.co/uploads/advices/images/gallery_1798211339-6284.jpeg",
+   "https://cdn.clasificados.elpais.com.co/uploads/advices/images/gallery_1798211348-5202.jpeg",
+   "https://cdn.clasificados.elpais.com.co/uploads/advices/images/gallery_1798211356-8952.jpeg",
+   "https://cdn.clasificados.elpais.com.co/uploads/advices/images/gallery_1798211369-1284.jpeg"
+  ],
+  "inmobiliaria": null,
+  "telefono": null,
+  "descripcion": null,
+  "descubierto": "2026-12-25"
  }
 ]

@@ -1,54 +1,31 @@
 {
- "fecha": "2026-12-24T12:39:20-05:00",
- "nuevos": 24,
+ "fecha": "2026-12-25T12:38:00-05:00",
+ "nuevos": 1,
  "por_fuente": {
   "fincaraiz": {
    "estado": "ok",
-   "nuevos": 8,
+   "nuevos": 0,
    "detalle": ""
   },
   "metrocuadrado": {
    "estado": "ok",
-   "nuevos": 6,
+   "nuevos": 0,
    "detalle": ""
   },
   "ciencuadras": {
    "estado": "ok",
-   "nuevos": 6,
+   "nuevos": 0,
    "detalle": ""
   },
   "inmobiliarias": {
    "estado": "parcial",
-   "nuevos": 4,
+   "nuevos": 1,
    "detalle": "DESCARTES facilinmobiliaria.com: no es casa/apartamento en Cali (URL) 8; no cumple criterios (tipo, habitaciones o canon) 1"
   }
  },
  "claves": [
-  "fincaraiz:194783447",
-  "fincaraiz:194783287",
-  "fincaraiz:194780899",
-  "fincaraiz:194780870",
-  "fincaraiz:194780822",
-  "fincaraiz:194780615",
-  "fincaraiz:194780547",
-  "fincaraiz:194779960",
-  "metrocuadrado:3406-M7271942",
-  "metrocuadrado:5383-M7300052",
-  "metrocuadrado:24809-M7300602",
-  "metrocuadrado:2361-M7299915",
-  "metrocuadrado:788-M7300270",
-  "metrocuadrado:23230-M7300307",
-  "ciencuadras:3988572",
-  "ciencuadras:3988374",
-  "ciencuadras:3988329",
-  "ciencuadras:3988285",
-  "ciencuadras:3988189",
-  "ciencuadras:3982171",
-  "puntopropiedad.com:25b0-9fc2-f84287aa-37c182d3964-481c",
-  "puntopropiedad.com:67d6-8c79-154fda9e-5c229d7e9a1f-45ea",
-  "puntopropiedad.com:7fb1-9220-640bb470-34695a53f723-44e0",
-  "puntopropiedad.com:3ae0-a42a-3db07058-556d574821fa-4918"
+  "fincaraiz.elpais.com.co:2103664"
  ],
- "duracion_min": 6.9,
- "en_pagina": 12
+ "duracion_min": 6.4,
+ "en_pagina": 1
 }
