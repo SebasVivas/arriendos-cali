@@ -1,10 +1,10 @@
 {
- "fecha": "2026-12-26T11:49:38-05:00",
- "nuevos": 2,
+ "fecha": "2026-12-27T12:20:32-05:00",
+ "nuevos": 8,
  "por_fuente": {
   "fincaraiz": {
    "estado": "ok",
-   "nuevos": 0,
+   "nuevos": 2,
    "detalle": ""
   },
   "metrocuadrado": {
@@ -18,15 +18,21 @@
    "detalle": ""
   },
   "inmobiliarias": {
-   "estado": "parcial",
-   "nuevos": 2,
-   "detalle": "DESCARTES facilinmobiliaria.com: no es casa/apartamento en Cali (URL) 8; no cumple criterios (tipo, habitaciones o canon) 1"
+   "estado": "ok",
+   "nuevos": 6,
+   "detalle": ""
   }
  },
  "claves": [
-  "aycinmobiliarios.com:5035",
-  "aycinmobiliarios.com:5031"
+  "fincaraiz:194786258",
+  "fincaraiz:194785852",
+  "puntopropiedad.com:5336-ab18-ea2a263a-5906d2d70938-4127",
+  "puntopropiedad.com:71bf-be4b-159a185e-a5c58a8cf3b6-467b",
+  "fincaraiz.elpais.com.co:2103707",
+  "fincaraiz.elpais.com.co:2103699",
+  "fincaraiz.elpais.com.co:2103692",
+  "bienco.com.co:101961"
  ],
- "duracion_min": 5.4,
- "en_pagina": 2
+ "duracion_min": 5.1,
+ "en_pagina": 6
 }
