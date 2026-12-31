@@ -1,50 +1,48 @@
 {
- "fecha": "2026-12-30T13:23:51-05:00",
- "nuevos": 20,
+ "fecha": "2026-12-31T13:36:13-05:00",
+ "nuevos": 18,
  "por_fuente": {
   "fincaraiz": {
    "estado": "ok",
-   "nuevos": 7,
+   "nuevos": 5,
    "detalle": ""
   },
   "metrocuadrado": {
    "estado": "ok",
-   "nuevos": 2,
+   "nuevos": 4,
    "detalle": ""
   },
   "ciencuadras": {
    "estado": "ok",
-   "nuevos": 7,
+   "nuevos": 1,
    "detalle": ""
   },
   "inmobiliarias": {
-   "estado": "parcial",
-   "nuevos": 4,
-   "detalle": "DESCARTES facilinmobiliaria.com: no es casa/apartamento en Cali (URL) 8; no cumple criterios (tipo, habitaciones o canon) 1"
+   "estado": "ok",
+   "nuevos": 8,
+   "detalle": ""
   }
  },
  "claves": [
-  "fincaraiz:194800907",
-  "fincaraiz:194800874",
-  "fincaraiz:194800748",
-  "fincaraiz:194800555",
-  "fincaraiz:194800426",
-  "fincaraiz:194797443",
-  "fincaraiz:194785195",
-  "metrocuadrado:14835-M7304640",
-  "metrocuadrado:18155-M5971005",
-  "ciencuadras:3992152",
-  "ciencuadras:3992120",
-  "ciencuadras:3992109",
-  "ciencuadras:3992071",
-  "ciencuadras:3992022",
-  "ciencuadras:3991526",
-  "ciencuadras:3689529",
-  "puntopropiedad.com:a1b0-93d4-6bace8cd-17c8379f5e76-4928",
-  "puntopropiedad.com:1a81-987f-1a2c580-9043b2236b19-7c09",
-  "puntopropiedad.com:b6c2-975f-a1b3f4db-5afce9731eb-445b",
-  "puntopropiedad.com:438-8d81-1a2c440-c4f7fa8d347d-7d95"
+  "fincaraiz:194804581",
+  "fincaraiz:194804519",
+  "fincaraiz:194802265",
+  "fincaraiz:194802021",
+  "fincaraiz:194801123",
+  "metrocuadrado:22156-M7305683",
+  "metrocuadrado:24809-M7305996",
+  "metrocuadrado:788-M7306348",
+  "metrocuadrado:23230-M7306338",
+  "ciencuadras:3992621",
+  "puntopropiedad.com:aa08-a383-12aa8351-6d9da7b60f3d-40cf",
+  "puntopropiedad.com:5011-beb2-65501d4c-382a14414f-451d",
+  "puntopropiedad.com:3f7a-9143-fe6f83ad-871080ff679b-4ee5",
+  "puntopropiedad.com:2a5e-83eb-1a2c966-be2299499493-7b8c",
+  "fincaraiz.elpais.com.co:2103933",
+  "fincaraiz.elpais.com.co:2103929",
+  "fincaraiz.elpais.com.co:2103903",
+  "aycinmobiliarios.com:4271"
  ],
- "duracion_min": 7.2,
+ "duracion_min": 5.4,
  "en_pagina": 11
 }
