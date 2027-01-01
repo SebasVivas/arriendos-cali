@@ -1,48 +1,36 @@
 {
- "fecha": "2026-12-31T13:36:13-05:00",
- "nuevos": 18,
+ "fecha": "2027-01-01T13:48:59-05:00",
+ "nuevos": 6,
  "por_fuente": {
   "fincaraiz": {
    "estado": "ok",
-   "nuevos": 5,
+   "nuevos": 3,
    "detalle": ""
   },
   "metrocuadrado": {
    "estado": "ok",
-   "nuevos": 4,
+   "nuevos": 3,
    "detalle": ""
   },
   "ciencuadras": {
    "estado": "ok",
-   "nuevos": 1,
+   "nuevos": 0,
    "detalle": ""
   },
   "inmobiliarias": {
    "estado": "ok",
-   "nuevos": 8,
+   "nuevos": 0,
    "detalle": ""
   }
  },
  "claves": [
-  "fincaraiz:194804581",
-  "fincaraiz:194804519",
-  "fincaraiz:194802265",
-  "fincaraiz:194802021",
-  "fincaraiz:194801123",
-  "metrocuadrado:22156-M7305683",
-  "metrocuadrado:24809-M7305996",
-  "metrocuadrado:788-M7306348",
-  "metrocuadrado:23230-M7306338",
-  "ciencuadras:3992621",
-  "puntopropiedad.com:aa08-a383-12aa8351-6d9da7b60f3d-40cf",
-  "puntopropiedad.com:5011-beb2-65501d4c-382a14414f-451d",
-  "puntopropiedad.com:3f7a-9143-fe6f83ad-871080ff679b-4ee5",
-  "puntopropiedad.com:2a5e-83eb-1a2c966-be2299499493-7b8c",
-  "fincaraiz.elpais.com.co:2103933",
-  "fincaraiz.elpais.com.co:2103929",
-  "fincaraiz.elpais.com.co:2103903",
-  "aycinmobiliarios.com:4271"
+  "fincaraiz:194805543",
+  "fincaraiz:194805425",
+  "fincaraiz:194805289",
+  "metrocuadrado:16723-M5039103",
+  "metrocuadrado:512-M4930782",
+  "metrocuadrado:16723-M6100864"
  ],
- "duracion_min": 5.4,
- "en_pagina": 11
+ "duracion_min": 5.2,
+ "en_pagina": 3
 }
