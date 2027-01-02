@@ -1,36 +1,41 @@
 {
- "fecha": "2027-01-01T13:48:59-05:00",
- "nuevos": 6,
+ "fecha": "2027-01-02T12:21:50-05:00",
+ "nuevos": 11,
  "por_fuente": {
   "fincaraiz": {
    "estado": "ok",
-   "nuevos": 3,
+   "nuevos": 1,
    "detalle": ""
   },
   "metrocuadrado": {
    "estado": "ok",
-   "nuevos": 3,
+   "nuevos": 1,
    "detalle": ""
   },
   "ciencuadras": {
    "estado": "ok",
-   "nuevos": 0,
+   "nuevos": 2,
    "detalle": ""
   },
   "inmobiliarias": {
    "estado": "ok",
-   "nuevos": 0,
+   "nuevos": 7,
    "detalle": ""
   }
  },
  "claves": [
-  "fincaraiz:194805543",
-  "fincaraiz:194805425",
-  "fincaraiz:194805289",
-  "metrocuadrado:16723-M5039103",
-  "metrocuadrado:512-M4930782",
-  "metrocuadrado:16723-M6100864"
+  "fincaraiz:194809033",
+  "metrocuadrado:19797-M7306676",
+  "ciencuadras:3992915",
+  "ciencuadras:3992750",
+  "puntopropiedad.com:41e7-9e74-1a2d4f1-32f318fbb305-7f29",
+  "puntopropiedad.com:d765-a2db-78c8708f-c1db7634b438-4cab",
+  "puntopropiedad.com:68a-80ff-396d1c0e-ee87656efdcd-4f63",
+  "fincaraiz.elpais.com.co:2103968",
+  "fincaraiz.elpais.com.co:2103966",
+  "fincaraiz.elpais.com.co:2103965",
+  "bienco.com.co:121583"
  ],
- "duracion_min": 5.2,
- "en_pagina": 3
+ "duracion_min": 5.5,
+ "en_pagina": 5
 }
